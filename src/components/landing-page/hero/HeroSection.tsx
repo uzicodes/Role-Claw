@@ -7,14 +7,14 @@ export default function HeroSection() {
       <Navbar />
       <section
         aria-labelledby="hero-heading"
-        className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col items-center px-6 pt-[18vh] text-center"
+        className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col items-center px-4 pt-[18vh] text-center sm:px-6"
       >
         <h1
-          className="font-monarch text-6xl font-bold leading-[0.95] tracking-[0.02em] sm:text-8xl lg:text-[108px]"
+          className="max-w-full font-monarch text-[clamp(1.75rem,7.5vw,2.25rem)] font-bold leading-[1.15] tracking-[0.01em] sm:text-8xl sm:leading-[0.95] sm:tracking-[0.02em] lg:text-[108px]"
           id="hero-heading"
         >
-          <span className="block text-[#F3EDE4]">Find the right role</span>
-          <span className="mt-1 block text-[#55DD4A]">before the crowd</span>
+          <span className="block whitespace-nowrap text-[#F3EDE4]">Find the right role</span>
+          <span className="mt-1 block whitespace-nowrap text-[#55DD4A]">before the crowd</span>
         </h1>
         <p
           className="mt-6 max-w-4xl text-center"
