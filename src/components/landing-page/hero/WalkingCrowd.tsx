@@ -61,7 +61,7 @@ const CROWD: CrowdCharacter[] = Array.from(
     const depth = (depthPosition - 31) / (85 - 31);
     const top = 58 + depth * 10;
     const width = Math.round(146 + (depthPosition - 31.8) * 2.62);
-    const baseDuration = (26 + ((index * 7) % 15) + depth * 7) * 0.92;
+    const baseDuration = (26 + ((index * 7) % 15) + depth * 7) * 0.7;
     const speedMultiplier = 1 + (index % 4) * 0.04;
     const duration = baseDuration / speedMultiplier;
 

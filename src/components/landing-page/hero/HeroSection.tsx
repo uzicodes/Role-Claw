@@ -10,22 +10,13 @@ export default function HeroSection() {
         className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col items-center px-4 pt-[18vh] text-center sm:px-6"
       >
         <h1
-          className="max-w-full font-monarch text-[clamp(1.75rem,7.5vw,2.25rem)] font-bold leading-[1.15] tracking-[0.01em] sm:text-8xl sm:leading-[0.95] sm:tracking-[0.02em] lg:text-[108px]"
+          className="max-w-full font-monarch text-[clamp(2.5rem,11vw,3rem)] font-bold leading-[1.15] tracking-[0.01em] sm:text-8xl sm:leading-[0.95] sm:tracking-[0.02em] lg:text-[108px]"
           id="hero-heading"
         >
           <span className="block whitespace-nowrap text-[#F3EDE4]">Find the right role</span>
           <span className="mt-1 block whitespace-nowrap text-[#55DD4A]">before the crowd</span>
         </h1>
-        <p
-          className="mt-6 max-w-4xl text-center"
-          style={{
-            color: "#e3ded9",
-            fontSize: "14px",
-            fontWeight: 500,
-            letterSpacing: "0.25px",
-            lineHeight: "20px",
-          }}
-        >
+        <p className="mt-6 max-w-4xl text-center text-xs font-medium leading-5 tracking-[0.25px] text-[#e3ded9] sm:text-sm">
           Automated Job Scraping and Smart Filtering that works while you
           Sleep. Notifies you while you get up.
         </p>
