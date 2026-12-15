@@ -2,19 +2,25 @@
 
 import { useUser } from "@clerk/nextjs";
 import Link from "next/link";
-import { useId, useState, useTransition, type FormEvent } from "react";
+import { checkBugReportRateLimit } from "@/app/actions/bug-report";
 import {
-  submitBugReport,
-  type BugCategory,
-} from "@/app/actions/bug-report";
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+  type FormEvent,
+} from "react";
 
-const CATEGORIES: BugCategory[] = [
+const CATEGORIES = [
   "UI / Visual",
   "Scraper / Jobs",
   "AI Matching / BYOK",
   "Email Digest",
   "Other",
-];
+] as const;
+
+type BugCategory = (typeof CATEGORIES)[number];
 
 const fieldClass =
   "w-full rounded-xl border border-[#00403A]/15 bg-white/70 px-4 py-3 text-sm text-[#00403A] outline-none transition-colors placeholder:text-[#00403A]/40 focus:border-[#00403A]/60 focus:ring-2 focus:ring-[#00403A]/10 disabled:opacity-60";
@@ -32,6 +38,9 @@ export default function BugReportForm() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const successDialogRef = useRef<HTMLDialogElement>(null);
+  const web3FormsAccessKey =
+    process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY?.trim();
 
   const titleId = `${baseId}-title`;
   const categoryId = `${baseId}-category`;
@@ -39,6 +48,13 @@ export default function BugReportForm() {
   const emailId = `${baseId}-email`;
   const websiteId = `${baseId}-website`;
   const effectiveEmail = reporterEmail ?? signedInEmail;
+
+  useEffect(() => {
+    const dialog = successDialogRef.current;
+    if (isSubmitted && dialog && !dialog.open) {
+      dialog.showModal();
+    }
+  }, [isSubmitted]);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,22 +75,114 @@ export default function BugReportForm() {
       return;
     }
 
-    startTransition(async () => {
-      const result = await submitBugReport({
-        title: trimmedTitle,
-        category,
-        description: trimmedDescription,
-        reporterEmail: effectiveEmail.trim() || undefined,
-        pageUrl: window.location.href,
-        website,
-      });
+    if (website.trim()) {
+      setTitle("");
+      setCategory("UI / Visual");
+      setDescription("");
+      setReporterEmail(null);
+      setWebsite("");
+      setIsSubmitted(true);
+      return;
+    }
 
-      if (!result.success) {
-        setErrorMessage(result.error);
+    if (!web3FormsAccessKey) {
+      setErrorMessage("Bug reporting is not configured right now.");
+      return;
+    }
+
+    startTransition(async () => {
+      let rateLimitResult: Awaited<
+        ReturnType<typeof checkBugReportRateLimit>
+      >;
+      try {
+        rateLimitResult = await checkBugReportRateLimit();
+      } catch (error) {
+        console.error("[Bug Report] Rate-limit check failed:", error);
+        setErrorMessage("Unable to verify your submission right now.");
         return;
       }
 
-      setIsSubmitted(true);
+      if (!rateLimitResult.success) {
+        setErrorMessage(rateLimitResult.error);
+        return;
+      }
+
+      try {
+        const formData = new FormData();
+        formData.set("access_key", web3FormsAccessKey);
+        formData.set("name", "RoleRadar bug reporter");
+        formData.set("from_name", "RoleRadar Bug Report");
+        formData.set("subject", `[Role-Radar Bug] ${category}: ${trimmedTitle}`);
+        formData.set(
+          "message",
+          [
+            `Title: ${trimmedTitle}`,
+            `Category: ${category}`,
+            `Description:\n${trimmedDescription}`,
+            `Reporter email: ${effectiveEmail.trim() || "Not provided"}`,
+            `Page URL: ${window.location.href}`,
+          ].join("\n\n"),
+        );
+        if (effectiveEmail.trim()) {
+          formData.set("email", effectiveEmail.trim());
+        }
+
+        const response = await fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: formData,
+        });
+        const responseBody = await response.text();
+        let result: unknown;
+
+        try {
+          result = JSON.parse(responseBody);
+        } catch {
+          setErrorMessage(
+            response.status === 403
+              ? "Web3Forms rejected this domain (HTTP 403). Check your access key and allowed-domain settings."
+              : `Web3Forms returned an unreadable response (HTTP ${response.status}).`,
+          );
+          return;
+        }
+
+        const serviceMessage =
+          typeof result === "object" &&
+          result !== null &&
+          "message" in result &&
+          typeof result.message === "string"
+            ? result.message
+            : null;
+
+        if (
+          !response.ok ||
+          typeof result !== "object" ||
+          result === null ||
+          !("success" in result) ||
+          result.success !== true
+        ) {
+          setErrorMessage(
+            serviceMessage
+              ? `Web3Forms: ${serviceMessage}`
+              : `Web3Forms rejected the report (HTTP ${response.status}).`,
+          );
+          return;
+        }
+
+        setTitle("");
+        setCategory("UI / Visual");
+        setDescription("");
+        setReporterEmail(null);
+        setWebsite("");
+        setIsSubmitted(true);
+      } catch (error) {
+        console.error("[Bug Report] Web3Forms request failed:", error);
+        setErrorMessage(
+          error instanceof Error
+            ? `Unable to reach Web3Forms: ${error.message}`
+            : "Unable to reach Web3Forms. Please try again.",
+        );
+      }
     });
   }
 
@@ -100,159 +208,178 @@ export default function BugReportForm() {
         </header>
 
         <div className="mx-auto max-w-2xl rounded-2xl border border-[#00403A]/15 bg-white/50 p-5 shadow-sm shadow-[#00403A]/5 sm:p-8">
-          {isSubmitted ? (
-            <div className="py-8 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#55DD4A]/40 bg-[#55DD4A]/15 text-[#287D28]">
-                <svg
-                  aria-hidden="true"
-                  className="h-6 w-6"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M5 13l4 4L19 7"
-                  />
-                </svg>
-              </div>
-              <h2 className="text-xl font-bold">Report received</h2>
-              <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#00403A]/70">
-                Thanks for helping improve RoleRadar.
-              </p>
-              <Link
-                href="/"
-                className="mt-6 inline-flex h-10 items-center justify-center rounded-lg bg-[#00403A] px-5 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A]"
-              >
-                Back to RoleRadar
-              </Link>
+          <form className="space-y-5" onSubmit={handleSubmit}>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-[9999px] opacity-0"
+            >
+              <label htmlFor={websiteId}>Website</label>
+              <input
+                id={websiteId}
+                name="website"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={website}
+                onChange={(event) => setWebsite(event.target.value)}
+              />
             </div>
-          ) : (
-            <form className="space-y-5" onSubmit={handleSubmit}>
+
+            {errorMessage && (
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -left-[9999px] opacity-0"
+                role="alert"
+                className="rounded-xl border border-red-800/20 bg-red-100 px-4 py-3 text-sm text-red-900"
               >
-                <label htmlFor={websiteId}>Website</label>
-                <input
-                  id={websiteId}
-                  name="website"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                  value={website}
-                  onChange={(event) => setWebsite(event.target.value)}
-                />
+                {errorMessage}
               </div>
+            )}
 
-              {errorMessage && (
-                <div
-                  role="alert"
-                  className="rounded-xl border border-red-800/20 bg-red-100 px-4 py-3 text-sm text-red-900"
-                >
-                  {errorMessage}
-                </div>
-              )}
+            <div className="space-y-1.5">
+              <label
+                htmlFor={titleId}
+                className="block text-xs font-semibold uppercase tracking-wide"
+              >
+                Bug title <span className="text-red-700">*</span>
+              </label>
+              <input
+                id={titleId}
+                type="text"
+                required
+                minLength={3}
+                maxLength={200}
+                value={title}
+                onChange={(event) => setTitle(event.target.value)}
+                disabled={isPending}
+                placeholder="For example, the digest missed new roles"
+                className={fieldClass}
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={titleId}
-                  className="block text-xs font-semibold uppercase tracking-wide"
-                >
-                  Bug title <span className="text-red-700">*</span>
-                </label>
-                <input
-                  id={titleId}
-                  type="text"
-                  required
-                  minLength={3}
-                  maxLength={200}
-                  value={title}
-                  onChange={(event) => setTitle(event.target.value)}
-                  disabled={isPending}
-                  placeholder="For example, the digest missed new roles"
-                  className={fieldClass}
-                />
-              </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor={categoryId}
+                className="block text-xs font-semibold uppercase tracking-wide"
+              >
+                Category
+              </label>
+              <select
+                id={categoryId}
+                value={category}
+                onChange={(event) =>
+                  setCategory(event.target.value as BugCategory)
+                }
+                disabled={isPending}
+                className={fieldClass}
+              >
+                {CATEGORIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={categoryId}
-                  className="block text-xs font-semibold uppercase tracking-wide"
-                >
-                  Category
-                </label>
-                <select
-                  id={categoryId}
-                  value={category}
-                  onChange={(event) =>
-                    setCategory(event.target.value as BugCategory)
-                  }
-                  disabled={isPending}
-                  className={fieldClass}
-                >
-                  {CATEGORIES.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor={descriptionId}
+                className="block text-xs font-semibold uppercase tracking-wide"
+              >
+                Description <span className="text-red-700">*</span>
+              </label>
+              <textarea
+                id={descriptionId}
+                required
+                minLength={10}
+                maxLength={5000}
+                rows={5}
+                value={description}
+                onChange={(event) => setDescription(event.target.value)}
+                disabled={isPending}
+                placeholder="What happened, and what did you expect?"
+                className={`${fieldClass} resize-y`}
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={descriptionId}
-                  className="block text-xs font-semibold uppercase tracking-wide"
-                >
-                  Description <span className="text-red-700">*</span>
-                </label>
-                <textarea
-                  id={descriptionId}
-                  required
-                  minLength={10}
-                  maxLength={5000}
-                  rows={5}
-                  value={description}
-                  onChange={(event) => setDescription(event.target.value)}
-                  disabled={isPending}
-                  placeholder="What happened, and what did you expect?"
-                  className={`${fieldClass} resize-y`}
-                />
-              </div>
+            <div className="space-y-1.5">
+              <label
+                htmlFor={emailId}
+                className="block text-xs font-semibold uppercase tracking-wide"
+              >
+                Email{" "}
+                <span className="font-normal normal-case text-[#00403A]/55">
+                  (optional)
+                </span>
+              </label>
+              <input
+                id={emailId}
+                type="email"
+                value={effectiveEmail}
+                onChange={(event) => setReporterEmail(event.target.value)}
+                disabled={isPending}
+                placeholder="you@example.com"
+                className={fieldClass}
+              />
+            </div>
 
-              <div className="space-y-1.5">
-                <label
-                  htmlFor={emailId}
-                  className="block text-xs font-semibold uppercase tracking-wide"
-                >
-                  Email <span className="font-normal normal-case text-[#00403A]/55">(optional)</span>
-                </label>
-                <input
-                  id={emailId}
-                  type="email"
-                  value={effectiveEmail}
-                  onChange={(event) => setReporterEmail(event.target.value)}
-                  disabled={isPending}
-                  placeholder="you@example.com"
-                  className={fieldClass}
-                />
-              </div>
-
-              <div className="flex justify-end pt-1">
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#00403A] px-5 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A] disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {isPending ? "Sending…" : "Submit report"}
-                </button>
-              </div>
-            </form>
-          )}
+            <div className="flex justify-end pt-1">
+              <button
+                type="submit"
+                disabled={isPending}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#00403A] px-5 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isPending ? "Sending…" : "Submit report"}
+              </button>
+            </div>
+          </form>
         </div>
       </div>
+      <dialog
+        ref={successDialogRef}
+        aria-labelledby={`${baseId}-success-heading`}
+        onClose={() => setIsSubmitted(false)}
+        className="fixed m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-[#00403A]/15 bg-[#F3EDE4] p-6 text-center text-[#00403A] shadow-2xl backdrop:bg-black/60"
+      >
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#55DD4A]/40 bg-[#55DD4A]/15 text-[#287D28]">
+          <svg
+            aria-hidden="true"
+            className="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2.5}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 13l4 4L19 7"
+            />
+          </svg>
+        </div>
+        <h2
+          id={`${baseId}-success-heading`}
+          className="text-xl font-bold"
+        >
+          Report received
+        </h2>
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#00403A]/70">
+          Thanks for helping improve RoleRadar.
+        </p>
+        <div className="mt-6 flex justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => successDialogRef.current?.close()}
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-[#00403A]/20 px-4 text-sm font-semibold text-[#00403A] transition-colors hover:bg-[#00403A]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A]"
+          >
+            Close
+          </button>
+          <Link
+            href="/"
+            className="inline-flex h-10 items-center justify-center rounded-lg bg-[#00403A] px-4 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A]"
+          >
+            Back to RoleRadar
+          </Link>
+        </div>
+      </dialog>
     </section>
   );
 }

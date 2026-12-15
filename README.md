@@ -137,6 +137,9 @@ RESEND_FROM_EMAIL="RoleRadar <digest@yourdomain.com>"
 # Optional legacy fallback; RESEND_FROM_EMAIL takes precedence.
 EMAIL_FROM=""
 
+# Bug Reports (Web3Forms)
+NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY="your-web3forms-access-key"
+
 # Optional BYOK model overrides
 OPENROUTER_MODEL="openrouter/free"
 GEMINI_MODEL="gemini-2.5-flash"
