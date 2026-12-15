@@ -5,7 +5,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
-import BugReportModal from "../BugReportModal";
 
 const navigationTextStyle = {
   fontSize: "14px",
@@ -17,7 +16,6 @@ const navigationTextStyle = {
 
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isBugReportOpen, setIsBugReportOpen] = useState(false);
 
   useEffect(() => {
     const desktopMediaQuery = window.matchMedia("(min-width: 768px)");
@@ -128,36 +126,29 @@ export default function Navbar() {
             <div className="flex flex-col">
               <Link
                 className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium tracking-[0.25px] text-[#e3ded9] transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
-                href="/#how-it-works"
+                href="/how-it-works"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 HOW IT WORKS
               </Link>
               <Link
                 className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium tracking-[0.25px] text-[#e3ded9] transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
-                href="/#faq"
+                href="/faq"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
                 FAQs
               </Link>
-              <button
-                type="button"
+              <Link
+                href="/bug-report"
                 className="flex min-h-11 items-center rounded-lg px-3 text-left text-sm font-medium tracking-[0.25px] text-[#e3ded9] transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
-                onClick={() => {
-                  setIsMobileMenuOpen(false);
-                  setIsBugReportOpen(true);
-                }}
+                onClick={() => setIsMobileMenuOpen(false)}
               >
                 BUG REPORT
-              </button>
+              </Link>
             </div>
           </div>
         )}
       </nav>
-      <BugReportModal
-        isOpen={isBugReportOpen}
-        onClose={() => setIsBugReportOpen(false)}
-      />
     </header>
   );
 }

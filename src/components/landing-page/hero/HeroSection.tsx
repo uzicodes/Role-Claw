@@ -10,7 +10,7 @@ export default function HeroSection() {
         className="relative z-10 mx-auto flex min-h-screen w-full max-w-6xl flex-col items-center px-4 pt-[18vh] text-center sm:px-6"
       >
         <h1
-          className="max-w-full font-monarch text-[clamp(2.5rem,11vw,3rem)] font-bold leading-[1.15] tracking-[0.01em] sm:text-8xl sm:leading-[0.95] sm:tracking-[0.02em] lg:text-[108px]"
+          className="max-w-full font-monarch text-[clamp(2.75rem,13vw,3.5rem)] font-bold leading-[1.15] tracking-[0.01em] sm:text-8xl sm:leading-[0.95] sm:tracking-[0.02em] lg:text-[108px]"
           id="hero-heading"
         >
           <span className="block whitespace-nowrap text-[#F3EDE4]">Find the right role</span>

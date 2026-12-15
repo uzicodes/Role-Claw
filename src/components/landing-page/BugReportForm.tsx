@@ -90,9 +90,9 @@ export default function BugReportForm() {
           </span>
           <h1
             id={`${baseId}-heading`}
-            className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl"
+            className="mt-4 text-3xl font-black tracking-tight [-webkit-text-stroke:0.75px_currentColor] sm:text-4xl"
           >
-            Report a Bug
+            REPORT YOUR BUG
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#00403A]/70 sm:text-base">
             Tell us what went wrong so we can fix it.

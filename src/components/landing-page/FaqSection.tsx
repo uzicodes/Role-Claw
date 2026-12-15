@@ -63,7 +63,7 @@ export default function FaqSection() {
           </span>
           <h2
             id={`${baseId}-heading`}
-            className="mt-4 text-3xl font-extrabold tracking-tight text-[#00403A] sm:text-4xl"
+            className="mt-4 text-3xl font-black tracking-tight text-[#00403A] [-webkit-text-stroke:0.75px_currentColor] sm:text-4xl"
           >
             FREQUENTLY ASKED QUESTIONS
           </h2>

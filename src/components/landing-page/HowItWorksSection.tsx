@@ -222,9 +222,9 @@ export default function HowItWorksSection({
           </span>
           <h2
             id="how-it-works-heading"
-            className="mt-4 text-3xl font-extrabold tracking-tight sm:text-4xl"
+            className="mt-4 text-3xl font-black tracking-tight [-webkit-text-stroke:0.75px_currentColor] sm:text-4xl"
           >
-            From new roles to your inbox
+            FROM PORTALS TO YOUR INBOX
           </h2>
           <p className={`mx-auto mt-3 max-w-xl text-sm leading-relaxed sm:text-base ${mutedTextClass}`}>
             A simple daily pipeline, with optional AI matching.
