@@ -13,6 +13,12 @@
   font-weight: 300 700;
 }
 
+@font-face {
+  font-family: "Black Kastile Modern";
+  src: url("/fonts/Black%20Kastile%20Modern.woff2") format("woff2");
+  font-display: swap;
+}
+
 :root {
   --background: #122315;
   --foreground: #F3EDE4;
@@ -42,6 +48,11 @@ body {
 
 .font-monarch {
   font-family: "Monarch", sans-serif;
+}
+
+.font-brand {
+  font-family: "Black Kastile Modern", serif;
+  letter-spacing: 0.04em;
 }
 
 @property --a {

@@ -52,7 +52,7 @@ export default function Navbar() {
             src="/logo.webp"
             width={32}
           />
-          <span>RoleRadar</span>
+          <span className="font-brand">Role Radar</span>
         </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">

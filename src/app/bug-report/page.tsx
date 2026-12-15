@@ -15,7 +15,8 @@ export default function BugReportPage() {
         <BugReportForm />
       </main>
       <footer className="border-t border-[#00403A]/10 py-8 text-center text-xs text-[#00403A]/60">
-        RoleRadar &bull; Automated Career Intelligence
+        <span className="font-brand">RoleRadar</span> &bull; Automated Career
+        Intelligence
       </footer>
     </div>
   );

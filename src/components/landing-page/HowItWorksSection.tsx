@@ -397,7 +397,7 @@ export default function HowItWorksSection({
               </p>
               <div className="mt-4 overflow-hidden rounded-xl border border-[#00403A]/10 bg-white text-[#173B35] shadow-sm">
                 <div className="flex items-center justify-between border-b border-[#173B35]/10 px-3 py-2.5">
-                  <span className="text-xs font-semibold">
+                  <span className="font-brand text-xs font-semibold">
                     RoleRadar Daily Digest
                   </span>
                   <span className="font-mono text-[9px] text-[#173B35]/50">

@@ -97,7 +97,10 @@ export default function DashboardPage() {
           height={20}
           className="h-5 w-5 object-contain"
         />
-        <span>RoleRadar - Automated Career Intelligence</span>
+        <span>
+          <span className="font-brand">RoleRadar</span> - Automated Career
+          Intelligence
+        </span>
       </footer>
     </div>
   );

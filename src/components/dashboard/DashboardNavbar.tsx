@@ -35,7 +35,7 @@ export default function DashboardNavbar() {
               height={40}
               className="h-10 w-10 object-contain"
             />
-            <span>RoleRadar</span>
+            <span className="font-brand">RoleRadar</span>
           </Link>
 
           <div className="order-3 flex w-full items-center justify-center gap-5 overflow-x-auto pb-1 md:absolute md:left-1/2 md:order-none md:w-auto md:-translate-x-1/2 md:pb-0">
