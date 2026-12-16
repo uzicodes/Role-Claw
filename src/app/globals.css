@@ -128,6 +128,25 @@ body {
   }
 }
 
+@keyframes page-loader-breathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    filter: drop-shadow(0 0 14px rgba(85, 221, 74, 0.14));
+    transform: scale(0.92);
+  }
+
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 32px rgba(85, 221, 74, 0.38));
+    transform: scale(1.04);
+  }
+}
+
+.page-loader-logo {
+  animation: page-loader-breathe 1.8s ease-in-out infinite;
+}
+
 .floo-ambient-orb {
   animation: floo-orb-spin 52s linear infinite;
   background: conic-gradient(
