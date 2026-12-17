@@ -13,6 +13,7 @@ import {
 import { TARGET_URLS } from './targets';
 
 import { normalizeJobDescriptionUrl } from '../src/lib/normalizeJobDescriptionUrl';
+import { extractExperienceFallback } from './extractExperience';
 
 import type {
   Browser,
@@ -400,10 +401,19 @@ function normalizeExtractedJobs(
         ? item.description.slice(0, 20000)
         : null;
 
-    const experienceRequired =
+    const rawExperience =
       typeof item.experienceRequired === 'string'
         ? item.experienceRequired.trim() || null
-        : null;
+        : typeof item.experience === 'string'
+          ? item.experience.trim() || null
+          : null;
+
+    const experienceRequired =
+      rawExperience ??
+      extractExperienceFallback({
+        title,
+        description,
+      });
 
     const location =
       typeof item.location === 'string'
@@ -497,7 +507,7 @@ Every job must follow this structure:
       "company": "Company name",
       "location": "Dhaka, Bangladesh or null",
       "salary": "Salary range or null",
-      "experienceRequired": "2+ yrs or null",
+      "experienceRequired": "0-2 yrs | 2-4 yrs | 3+ yrs | 5+ yrs | Entry Level | Mid Level | Senior | Intern | null",
       "link": "https://example.com/job-details",
       "matchScore": 85
     }
@@ -512,8 +522,7 @@ STRICT RULES:
 4. Infer the company name from page context or domain.
 5. Return null if salary is unavailable.
 6. Return null if location is unavailable.
-7. Return null if experience is not explicitly stated.
-8. Never infer experience from seniority titles.
+7. For experienceRequired, extract exact concise values when present (e.g., "0-2 yrs", "2-4 yrs", "3+ yrs", "5+ yrs", "Entry Level", "Mid Level", "Senior", "Intern"), or infer from obvious seniority titles when explicit years are absent; return null only when genuinely unknown.
 9. Prefer individual job detail URLs.
 10. Never use an application form URL.
 11. Never use Apply or Submit button URLs.

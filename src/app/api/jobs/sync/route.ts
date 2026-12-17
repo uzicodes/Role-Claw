@@ -10,6 +10,7 @@ type IncomingJob = Record<string, unknown> & {
   link: string;
   description?: string | null;
   experienceRequired?: string | null;
+  experience?: string | null;
 };
 
 interface ScrapeBoardResult {
@@ -91,6 +92,7 @@ function isIncomingJob(job: unknown): job is IncomingJob {
 
   if (!isOptionalString(job.description, 20000)) return false;
   if (!isOptionalString(job.experienceRequired, 200)) return false;
+  if (!isOptionalString(job.experience, 200)) return false;
   if (!isOptionalString(job.location, 300)) return false;
   if (!isOptionalString(job.salary, 300)) return false;
 
@@ -301,7 +303,7 @@ export async function POST(req: Request) {
           ? job.salary.trim() || null
           : null,
       experienceRequired: normalizeExperienceRequired(
-        job.experienceRequired,
+        job.experienceRequired ?? job.experience,
       ),
       link: normalizeJobDescriptionUrl(job.link.trim()),
       matchScore:
@@ -322,6 +324,28 @@ export async function POST(req: Request) {
       });
 
       added = result.count;
+
+      // Backfill experienceRequired on existing jobs if newly extracted
+      const jobsWithExperience = newJobs.filter(
+        (job): job is typeof job & { experienceRequired: string } =>
+          job.experienceRequired !== null,
+      );
+
+      if (jobsWithExperience.length > 0) {
+        await Promise.all(
+          jobsWithExperience.map((job) =>
+            prisma.job.updateMany({
+              where: {
+                link: job.link,
+                experienceRequired: null,
+              },
+              data: {
+                experienceRequired: job.experienceRequired,
+              },
+            }),
+          ),
+        );
+      }
     }
 
     const duplicatesSkipped = newJobs.length - added;

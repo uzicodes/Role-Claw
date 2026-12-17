@@ -1,4 +1,5 @@
 import { normalizeJobDescriptionUrl } from '../src/lib/normalizeJobDescriptionUrl';
+import { extractExperienceFallback } from './extractExperience';
 
 export interface RawScrapedJob {
   title: string;
@@ -187,17 +188,24 @@ function makeJob(
   const normalizedLink = textValue(link);
   if (!normalizedTitle || !normalizedLink) return null;
 
+  const normalizedDescription = textValue(description);
+  const normalizedWorkType = textValue(metadata.workType);
+
   return {
     title: normalizedTitle,
     company: board.name,
     location: locationValue(location),
     salary: null,
-    experienceRequired: null,
+    experienceRequired: extractExperienceFallback({
+      title: normalizedTitle,
+      description: normalizedDescription,
+      workType: normalizedWorkType,
+    }),
     link: normalizeJobDescriptionUrl(normalizedLink),
     matchScore: null,
-    description: textValue(description) ?? '',
+    description: normalizedDescription ?? '',
     department: textValue(metadata.department),
-    workType: textValue(metadata.workType),
+    workType: normalizedWorkType,
   };
 }
 
