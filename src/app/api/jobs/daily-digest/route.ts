@@ -17,7 +17,11 @@ import {
   type RoleCategory,
 } from "@/lib/categorizeRole";
 import { prisma } from "@/lib/prisma";
-import { getResendFromAddress } from "@/lib/resend";
+import {
+  getResendFromAddress,
+  getResendReplyTo,
+  isResendSandboxSender,
+} from "@/lib/resend";
 
 const USER_BATCH_SIZE = 5;
 
@@ -246,18 +250,66 @@ function buildDigestEmailHtml<T extends CandidateJob>({
   `;
 }
 
+function buildDigestEmailText<T extends CandidateJob>({
+  todayString,
+  jobs,
+  mode,
+  provider,
+}: {
+  todayString: string;
+  jobs: MatchedJob<T>[];
+  mode: "ai" | "keyword";
+  provider?: AiProvider;
+}): string {
+  const modeLabel =
+    mode === "ai" && provider
+      ? `Curated by ${getProviderLabel(provider)} AI`
+      : "Standard Keyword Match";
+
+  const lines: string[] = [
+    `Role-Radar Daily Digest - ${todayString}`,
+    `${modeLabel} | ${jobs.length} ${jobs.length === 1 ? "role" : "roles"} captured today`,
+    "",
+  ];
+
+  if (jobs.length === 0) {
+    lines.push(
+      `No new matching roles were posted for ${todayString}. All career boards were scanned successfully.`,
+    );
+  } else {
+    for (const job of jobs) {
+      const meta = [job.company, job.location, job.experienceRequired]
+        .filter(Boolean)
+        .join(" | ");
+      lines.push(`- ${job.title}`);
+      if (meta) lines.push(`  ${meta}`);
+      if (job.aiSummary) lines.push(`  Summary: ${job.aiSummary}`);
+      lines.push(`  Apply: ${job.link}`);
+      lines.push("");
+    }
+  }
+
+  lines.push("---");
+  lines.push(
+    "You are receiving this email because you have an account or alert configured on Role-Radar.",
+  );
+  return lines.join("\n");
+}
+
 async function processUserDigest<T extends CandidateJob>({
   recipient,
   jobs,
   todayString,
   resend,
   fromAddress,
+  replyTo,
 }: {
   recipient: DigestRecipient;
   jobs: T[];
   todayString: string;
   resend: Resend;
   fromAddress: string;
+  replyTo?: string;
 }): Promise<DigestSendOutcome> {
   const candidateJobs = selectDigestJobs(
     jobs,
@@ -271,10 +323,17 @@ async function processUserDigest<T extends CandidateJob>({
   const matchedCount = matchResult.jobs.length;
   const subject =
     matchedCount > 0
-      ? `RoleRadar Daily Digest - ${todayString} (${matchedCount} New Roles)`
-      : `RoleRadar Daily Digest - ${todayString} (0 New Roles Today)`;
+      ? `Role-Radar Daily Digest - ${todayString} (${matchedCount} New Roles)`
+      : `Role-Radar Daily Digest - ${todayString} (0 New Roles Today)`;
 
   const emailHtml = buildDigestEmailHtml({
+    todayString,
+    jobs: matchResult.jobs,
+    mode: matchResult.mode,
+    provider: matchResult.provider,
+  });
+
+  const emailText = buildDigestEmailText({
     todayString,
     jobs: matchResult.jobs,
     mode: matchResult.mode,
@@ -284,13 +343,15 @@ async function processUserDigest<T extends CandidateJob>({
   const { data, error: resendError } = await resend.emails.send({
     from: fromAddress,
     to: recipient.email,
+    ...(replyTo ? { replyTo } : {}),
     subject,
     html: emailHtml,
+    text: emailText,
   });
 
   if (resendError) {
     throw new Error(
-      `Resend error for user ${recipient.id}: ${resendError.message}`,
+      `Resend error (${resendError.name ?? "error"}) for user ${recipient.id}: ${resendError.message}`,
     );
   }
 
@@ -347,8 +408,21 @@ export async function GET(request: Request) {
     );
 
     // 4. Verify Resend configuration
-    const resendApiKey = process.env.RESEND_API_KEY;
-    // 5. Load all signed-up users and their BYOK credentials.
+    const url = new URL(request.url);
+    const isDryRun = url.searchParams.get("dryRun") === "true";
+    const resendApiKey = process.env.RESEND_API_KEY?.trim();
+    const alertEmail = process.env.ALERT_EMAIL?.trim().toLowerCase();
+    const fromAddress = getResendFromAddress();
+    const replyTo = getResendReplyTo();
+    const isSandbox = isResendSandboxSender(fromAddress);
+
+    if (isSandbox) {
+      console.warn(
+        `[Daily Digest] Using Resend sandbox sender "${fromAddress}". Verify a custom domain in Resend DNS and set RESEND_FROM_EMAIL to deliver to non-owner recipients.`,
+      );
+    }
+
+    // 5. Load all signed-up users and their BYOK credentials (fallback to ALERT_EMAIL if none exist).
     const users = await prisma.user.findMany({
       select: {
         id: true,
@@ -360,20 +434,71 @@ export async function GET(request: Request) {
       },
     });
 
-    const recipients: DigestRecipient[] = users;
+    const allRecipients: DigestRecipient[] =
+      users.length > 0
+        ? users
+        : alertEmail
+          ? [
+              {
+                id: "alert-email-fallback",
+                email: alertEmail,
+                aiProvider: null,
+                encryptedApiKey: null,
+                iv: null,
+                authTag: null,
+              },
+            ]
+          : [];
+
+    const skipped: Array<{ userId: string; reason: string }> = [];
+    const recipients = allRecipients.filter((recipient) => {
+      if (
+        isSandbox &&
+        alertEmail &&
+        recipient.email.trim().toLowerCase() !== alertEmail
+      ) {
+        skipped.push({
+          userId: recipient.id,
+          reason:
+            "Skipped under Resend sandbox sender (onboarding@resend.dev only allows account owner email)",
+        });
+        return false;
+      }
+      return true;
+    });
 
     if (recipients.length === 0) {
-      console.log("[Daily Digest] No signed-up users; skipping dispatch.");
+      console.log("[Daily Digest] No eligible recipients; skipping dispatch.");
       return NextResponse.json({
         success: true,
-        message: "No signed-up users",
+        message:
+          allRecipients.length === 0
+            ? "No signed-up users or ALERT_EMAIL configured"
+            : "All recipients skipped under Resend sandbox constraint",
+        dryRun: isDryRun,
+        sandbox: isSandbox,
+        from: fromAddress,
         count: jobs.length,
-        candidateCount: 0,
-        recipients: 0,
-        sentCount: 0,
-        failedCount: 0,
-        aiMatchedCount: 0,
-        keywordFallbackCount: 0,
+        sent: 0,
+        failed: 0,
+        skipped,
+        errors: [],
+      });
+    }
+
+    if (isDryRun) {
+      return NextResponse.json({
+        success: true,
+        message: "Dry run completed (no emails sent)",
+        dryRun: true,
+        sandbox: isSandbox,
+        from: fromAddress,
+        count: jobs.length,
+        recipients: recipients.length,
+        sent: 0,
+        failed: 0,
+        skipped,
+        errors: [],
       });
     }
 
@@ -388,8 +513,6 @@ export async function GET(request: Request) {
       );
     }
 
-    const fromAddress = getResendFromAddress();
-
     const resend = new Resend(resendApiKey);
     const batches = chunkArray(recipients, USER_BATCH_SIZE);
 
@@ -399,6 +522,7 @@ export async function GET(request: Request) {
     let keywordFallbackCount = 0;
     let candidateCount = 0;
     let firstEmailId: string | undefined;
+    const errors: string[] = [];
 
     // 6. Rank and summarize the same capped job list independently for each user.
     for (const batch of batches) {
@@ -410,6 +534,7 @@ export async function GET(request: Request) {
             todayString,
             resend,
             fromAddress,
+            replyTo,
           }),
         ),
       );
@@ -428,16 +553,21 @@ export async function GET(request: Request) {
           }
         } else {
           failedCount += 1;
+          const errMessage =
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason);
+          errors.push(errMessage);
           console.error(
             "[Daily Digest] Failed to process recipient:",
-            result.reason,
+            errMessage,
           );
         }
       }
     }
 
     console.log(
-      `[Daily Digest] Completed batch dispatch: sent=${sentCount}, failed=${failedCount}, ai=${aiMatchedCount}, keyword=${keywordFallbackCount}`,
+      `[Daily Digest] Completed batch dispatch: sent=${sentCount}, failed=${failedCount}, skipped=${skipped.length}, ai=${aiMatchedCount}, keyword=${keywordFallbackCount}`,
     );
 
     if (sentCount === 0 && failedCount > 0) {
@@ -445,8 +575,12 @@ export async function GET(request: Request) {
         {
           success: false,
           error: "All digest email dispatches failed.",
-          sentCount,
-          failedCount,
+          sandbox: isSandbox,
+          from: fromAddress,
+          sent: sentCount,
+          failed: failedCount,
+          skipped,
+          errors,
         },
         { status: 500 },
       );
@@ -458,9 +592,15 @@ export async function GET(request: Request) {
         jobs.length > 0
           ? "Digest email batch completed"
           : "No new jobs found today; status email batch completed",
+      sandbox: isSandbox,
+      from: fromAddress,
       count: jobs.length,
       candidateCount,
       recipients: recipients.length,
+      sent: sentCount,
+      failed: failedCount,
+      skipped,
+      errors,
       sentCount,
       failedCount,
       aiMatchedCount,
