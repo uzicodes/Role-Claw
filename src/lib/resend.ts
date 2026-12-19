@@ -40,10 +40,7 @@ export function isResendSandboxSender(fromAddress: string): boolean {
 }
 
 export function getResendReplyTo(): string | undefined {
-  const replyTo =
-    process.env.RESEND_REPLY_TO?.trim() ||
-    process.env.ALERT_EMAIL?.trim() ||
-    "";
+  const replyTo = process.env.RESEND_REPLY_TO?.trim() || "";
   return replyTo || undefined;
 }
 

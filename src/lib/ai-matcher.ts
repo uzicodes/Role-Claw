@@ -163,13 +163,19 @@ export async function matchJobsForUser<T extends CandidateJob>({
     return { jobs: [], mode: "keyword" };
   }
 
-  if (
-    !user.aiProvider ||
-    !user.encryptedApiKey ||
-    !user.iv ||
-    !user.authTag
-  ) {
+  if (!user.encryptedApiKey) {
     return { jobs: cappedCandidates, mode: "keyword" };
+  }
+
+  if (!user.aiProvider || !user.iv || !user.authTag) {
+    console.warn(
+      `[AI Matcher] Incomplete BYOK credentials for user ${user.id ?? "unknown"}; using standard matching.`,
+    );
+    return {
+      jobs: cappedCandidates,
+      mode: "keyword",
+      warning: "BYOK credentials are incomplete.",
+    };
   }
 
   try {
@@ -198,17 +204,15 @@ export async function matchJobsForUser<T extends CandidateJob>({
       mode: "ai",
       provider: user.aiProvider,
     };
-  } catch (error) {
-    const reason =
-      error instanceof Error ? error.message : "Unknown BYOK matching error";
+  } catch {
     console.warn(
-      `[AI Matcher] Falling back to keyword matching for user ${user.id ?? "unknown"} (${user.aiProvider}): ${reason}`,
+      `[AI Matcher] BYOK matching failed for user ${user.id ?? "unknown"} (${user.aiProvider}); using standard matching.`,
     );
 
     return {
       jobs: cappedCandidates,
       mode: "keyword",
-      warning: reason,
+      warning: "BYOK matching failed.",
     };
   }
 }

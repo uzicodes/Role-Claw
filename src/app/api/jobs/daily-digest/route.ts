@@ -23,18 +23,44 @@ import {
   isResendSandboxSender,
 } from "@/lib/resend";
 
-const USER_BATCH_SIZE = 5;
-
 interface DigestRecipient extends UserMatchCredentials {
   id: string;
   email: string;
+  digestEmail: string | null;
+  digestEmailVerified: boolean;
+  lastDigestSentAt: Date | null;
+  preferredKeywords: string[];
+  preferredLocations: string[];
 }
 
 interface DigestSendOutcome {
   userId: string;
-  mode: "ai" | "keyword";
-  candidateCount: number;
-  emailId?: string;
+  timestampSaved: boolean;
+}
+
+interface PreparedDigest {
+  recipient: DigestRecipient;
+  targetEmail: string;
+  jobs: CandidateJob[];
+  mode: "byok" | "standard";
+}
+
+interface DigestPreview {
+  userId: string;
+  targetEmail: string;
+  mode: "byok" | "standard";
+  matchedJobCount: number;
+  skippedReason?: string;
+}
+
+interface DigestSkipped {
+  userId: string;
+  reason: string;
+}
+
+interface DigestError {
+  userId?: string;
+  message: string;
 }
 
 function escapeHtml(str: string): string {
@@ -58,14 +84,6 @@ function getDhakaTodayString(): string {
   const day = dhakaParts.find((p) => p.type === "day")?.value || "";
   const year = dhakaParts.find((p) => p.type === "year")?.value || "";
   return `${month} ${day} ${year}`.trim();
-}
-
-function chunkArray<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    chunks.push(items.slice(i, i + size));
-  }
-  return chunks;
 }
 
 function renderModeBadge(mode: "ai" | "keyword", provider?: AiProvider): string {
@@ -296,35 +314,83 @@ function buildDigestEmailText<T extends CandidateJob>({
   return lines.join("\n");
 }
 
-async function processUserDigest<T extends CandidateJob>({
-  recipient,
-  jobs,
+function getTargetEmail(user: DigestRecipient): string {
+  const customEmail = user.digestEmail?.trim();
+  if (customEmail && user.digestEmailVerified === true) {
+    return customEmail;
+  }
+  return user.email.trim();
+}
+
+function getDigestMode(user: DigestRecipient): "byok" | "standard" {
+  return user.encryptedApiKey ? "byok" : "standard";
+}
+
+function filterJobsForUser(
+  jobs: CandidateJob[],
+  user: DigestRecipient,
+): CandidateJob[] {
+  const keywords = user.preferredKeywords
+    .map((keyword) => keyword.trim().toLowerCase())
+    .filter(Boolean);
+  const locations = user.preferredLocations
+    .map((location) => location.trim().toLowerCase())
+    .filter(Boolean);
+
+  return jobs.filter((job) => {
+    const searchableText =
+      `${job.title}\n${job.company}\n${job.description ?? ""}`.toLowerCase();
+    const matchesKeyword =
+      keywords.length === 0 ||
+      keywords.some((keyword) => searchableText.includes(keyword));
+    const jobLocation = job.location?.toLowerCase() ?? "";
+    const matchesLocation =
+      locations.length === 0 ||
+      locations.some((location) => jobLocation.includes(location));
+
+    return matchesKeyword && matchesLocation;
+  });
+}
+
+async function prepareUserDigest(
+  recipient: DigestRecipient,
+): Promise<PreparedDigest> {
+  const windowStart =
+    recipient.lastDigestSentAt ??
+    new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const freshJobs = await prisma.job.findMany({
+    where: { createdAt: { gt: windowStart } },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return {
+    recipient,
+    targetEmail: getTargetEmail(recipient),
+    jobs: filterJobsForUser(freshJobs, recipient),
+    mode: getDigestMode(recipient),
+  };
+}
+
+async function processUserDigest({
+  prepared,
   todayString,
   resend,
   fromAddress,
   replyTo,
 }: {
-  recipient: DigestRecipient;
-  jobs: T[];
+  prepared: PreparedDigest;
   todayString: string;
   resend: Resend;
   fromAddress: string;
   replyTo?: string;
 }): Promise<DigestSendOutcome> {
-  const candidateJobs = selectDigestJobs(
-    jobs,
-    MAX_DIGEST_JOBS,
-  );
+  const candidateJobs = selectDigestJobs(prepared.jobs, MAX_DIGEST_JOBS);
   const matchResult = await matchJobsForUser({
-    user: recipient,
+    user: prepared.recipient,
     candidateJobs,
   });
-
   const matchedCount = matchResult.jobs.length;
-  const subject =
-    matchedCount > 0
-      ? `RoleClaw Daily Digest - ${todayString} (${matchedCount} New Roles)`
-      : `RoleClaw Daily Digest - ${todayString} (0 New Roles Today)`;
+  const subject = `RoleClaw Daily Digest - ${todayString} (${matchedCount} New Roles)`;
 
   const emailHtml = buildDigestEmailHtml({
     todayString,
@@ -332,7 +398,6 @@ async function processUserDigest<T extends CandidateJob>({
     mode: matchResult.mode,
     provider: matchResult.provider,
   });
-
   const emailText = buildDigestEmailText({
     todayString,
     jobs: matchResult.jobs,
@@ -340,9 +405,9 @@ async function processUserDigest<T extends CandidateJob>({
     provider: matchResult.provider,
   });
 
-  const { data, error: resendError } = await resend.emails.send({
+  const { error: resendError } = await resend.emails.send({
     from: fromAddress,
-    to: recipient.email,
+    to: prepared.targetEmail,
     ...(replyTo ? { replyTo } : {}),
     subject,
     html: emailHtml,
@@ -350,83 +415,142 @@ async function processUserDigest<T extends CandidateJob>({
   });
 
   if (resendError) {
-    throw new Error(
-      `Resend error (${resendError.name ?? "error"}) for user ${recipient.id}: ${resendError.message}`,
-    );
+    throw new Error("Resend rejected digest delivery.");
+  }
+
+  let timestampSaved = true;
+  try {
+    await prisma.user.update({
+      where: { id: prepared.recipient.id },
+      data: { lastDigestSentAt: new Date() },
+    });
+  } catch {
+    timestampSaved = false;
   }
 
   return {
-    userId: recipient.id,
-    mode: matchResult.mode,
-    candidateCount: candidateJobs.length,
-    emailId: data?.id,
+    userId: prepared.recipient.id,
+    timestampSaved,
   };
+}
+
+function buildOpsAlertHtml(failed: number, errors: DigestError[]): string {
+  const items = errors
+    .map((error) => `<li>${escapeHtml(error.message)}</li>`)
+    .join("");
+
+  return `<!doctype html>
+    <html>
+      <body style="font-family: Arial, sans-serif; color: #0f172a;">
+        <h1>RoleClaw Digest Ops Alert</h1>
+        <p>${failed} digest recipient(s) failed during the latest run.</p>
+        <ul>${items}</ul>
+      </body>
+    </html>`;
+}
+
+function buildOpsAlertText(failed: number, errors: DigestError[]): string {
+  return [
+    "RoleClaw Digest Ops Alert",
+    `${failed} digest recipient(s) failed during the latest run.`,
+    "",
+    ...errors.map((error) => `- ${error.message}`),
+  ].join("\n");
+}
+
+async function sendOpsAlert({
+  resend,
+  fromAddress,
+  alertEmail,
+  failed,
+  errors,
+}: {
+  resend: Resend;
+  fromAddress: string;
+  alertEmail: string | undefined;
+  failed: number;
+  errors: DigestError[];
+}): Promise<boolean> {
+  if (!alertEmail) {
+    console.error("[Daily Digest] Ops alert not sent: ALERT_EMAIL is not configured.");
+    return false;
+  }
+
+  try {
+    const { error } = await resend.emails.send({
+      from: fromAddress,
+      to: alertEmail,
+      subject: "RoleClaw Digest Ops Alert",
+      html: buildOpsAlertHtml(failed, errors),
+      text: buildOpsAlertText(failed, errors),
+    });
+
+    if (error) {
+      console.error("[Daily Digest] Ops alert delivery failed.");
+      return false;
+    }
+
+    return true;
+  } catch {
+    console.error("[Daily Digest] Ops alert delivery failed.");
+    return false;
+  }
 }
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
+  const cronSecret = process.env.CRON_SECRET;
+
+  if (!cronSecret) {
+    console.error(
+      "[Daily Digest] Server error: CRON_SECRET is not configured in environment variables.",
+    );
+    return NextResponse.json(
+      { error: "Unauthorized: CRON_SECRET not configured" },
+      { status: 401 },
+    );
+  }
+
+  if (authHeader !== `Bearer ${cronSecret}`) {
+    console.warn(
+      "[Daily Digest] Unauthorized access attempt with invalid or missing token.",
+    );
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const isDryRun = new URL(request.url).searchParams.get("dryRun") === "true";
+  let fromAddress = "";
+  let replyTo: string | undefined;
+  let alertEmail: string | undefined;
+  let resendApiKey: string | undefined;
+  let isSandbox = false;
+  let todayString = "";
+  const skipped: DigestSkipped[] = [];
+  const errors: DigestError[] = [];
+  const previews: DigestPreview[] = [];
+  let sentCount = 0;
+  let failedCount = 0;
+  let adminAlertSent = false;
+  let resend: Resend | undefined;
 
   try {
-    // 1. Authentication Check: Validate Bearer CRON_SECRET
-    const cronSecret = process.env.CRON_SECRET;
+    fromAddress = getResendFromAddress();
+    replyTo = getResendReplyTo();
+    alertEmail = process.env.ALERT_EMAIL?.trim().toLowerCase() || undefined;
+    resendApiKey = process.env.RESEND_API_KEY?.trim();
+    isSandbox = isResendSandboxSender(fromAddress);
+    todayString = getDhakaTodayString();
 
-    if (!cronSecret) {
-      console.error(
-        "[Daily Digest] Server error: CRON_SECRET is not configured in environment variables.",
-      );
-      return NextResponse.json(
-        { error: "Unauthorized: CRON_SECRET not configured" },
-        { status: 401 },
-      );
-    }
-
-    if (authHeader !== `Bearer ${cronSecret}`) {
-      console.warn(
-        "[Daily Digest] Unauthorized access attempt with invalid or missing token.",
-      );
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    // 2. Date String Formatting: Format today's date in 'Asia/Dhaka' timezone as "MMM D YYYY"
-    const todayString = getDhakaTodayString();
-    console.log(
-      `[Daily Digest] Running daily digest for date: "${todayString}"`,
-    );
-
-    // 3. Query today's deduplicated jobs from Neon PostgreSQL, newest first
-    const jobs = await prisma.job.findMany({
-      where: {
-        scrapedDate: todayString,
-      },
-      orderBy: {
-        createdAt: "desc",
-      },
-    });
-
-    console.log(
-      `[Daily Digest] Queried database for scrapedDate="${todayString}". Found ${jobs.length} job(s).`,
-    );
-
-    // 4. Verify Resend configuration
-    const url = new URL(request.url);
-    const isDryRun = url.searchParams.get("dryRun") === "true";
-    const resendApiKey = process.env.RESEND_API_KEY?.trim();
-    const alertEmail = process.env.ALERT_EMAIL?.trim().toLowerCase();
-    const fromAddress = getResendFromAddress();
-    const replyTo = getResendReplyTo();
-    const isSandbox = isResendSandboxSender(fromAddress);
-
-    if (isSandbox) {
-      console.warn(
-        `[Daily Digest] Using Resend sandbox sender "${fromAddress}". Verify a custom domain in Resend DNS and set RESEND_FROM_EMAIL to deliver to non-owner recipients.`,
-      );
-    }
-
-    // 5. Load all signed-up users and their BYOK credentials (fallback to ALERT_EMAIL if none exist).
     const users = await prisma.user.findMany({
+      where: { digestEnabled: true },
       select: {
         id: true,
         email: true,
+        digestEmail: true,
+        digestEmailVerified: true,
+        lastDigestSentAt: true,
+        preferredKeywords: true,
+        preferredLocations: true,
         aiProvider: true,
         encryptedApiKey: true,
         iv: true,
@@ -434,188 +558,192 @@ export async function GET(request: Request) {
       },
     });
 
-    const allRecipients: DigestRecipient[] =
-      users.length > 0
-        ? users
-        : alertEmail
-          ? [
-              {
-                id: "alert-email-fallback",
-                email: alertEmail,
-                aiProvider: null,
-                encryptedApiKey: null,
-                iv: null,
-                authTag: null,
-              },
-            ]
-          : [];
+    const preparationResults = await Promise.allSettled(
+      users.map((user) => prepareUserDigest(user)),
+    );
+    const preparedDigests: PreparedDigest[] = [];
 
-    const skipped: Array<{ userId: string; reason: string }> = [];
-    const recipients = allRecipients.filter((recipient) => {
-      if (
-        isSandbox &&
-        alertEmail &&
-        recipient.email.trim().toLowerCase() !== alertEmail
-      ) {
-        skipped.push({
-          userId: recipient.id,
-          reason:
-            "Skipped under Resend sandbox sender (onboarding@resend.dev only allows account owner email)",
+    for (const [index, result] of preparationResults.entries()) {
+      const user = users[index];
+
+      if (result.status === "rejected") {
+        const reason = "Unable to evaluate matching jobs.";
+        failedCount += 1;
+        errors.push({ userId: user.id, message: reason });
+        skipped.push({ userId: user.id, reason });
+        previews.push({
+          userId: user.id,
+          targetEmail: getTargetEmail(user),
+          mode: getDigestMode(user),
+          matchedJobCount: 0,
+          skippedReason: reason,
         });
-        return false;
+        console.error("[Daily Digest] Failed to prepare a user digest.");
+        continue;
       }
-      return true;
-    });
 
-    if (recipients.length === 0) {
-      console.log("[Daily Digest] No eligible recipients; skipping dispatch.");
-      return NextResponse.json({
-        success: true,
-        message:
-          allRecipients.length === 0
-            ? "No signed-up users or ALERT_EMAIL configured"
-            : "All recipients skipped under Resend sandbox constraint",
-        dryRun: isDryRun,
-        sandbox: isSandbox,
-        from: fromAddress,
-        count: jobs.length,
-        sent: 0,
-        failed: 0,
-        skipped,
-        errors: [],
+      const prepared = result.value;
+      let skippedReason: string | undefined;
+
+      if (!prepared.targetEmail) {
+        skippedReason = "No primary or verified custom email address";
+      } else if (
+        isSandbox &&
+        (!alertEmail ||
+          prepared.targetEmail.toLowerCase() !== alertEmail)
+      ) {
+        skippedReason =
+          "Resend sandbox only permits delivery to the account owner; recipient skipped.";
+      } else if (prepared.jobs.length === 0) {
+        skippedReason = "No new matching jobs";
+      }
+
+      previews.push({
+        userId: prepared.recipient.id,
+        targetEmail: prepared.targetEmail,
+        mode: prepared.mode,
+        matchedJobCount: prepared.jobs.length,
+        ...(skippedReason ? { skippedReason } : {}),
       });
+
+      if (skippedReason) {
+        skipped.push({
+          userId: prepared.recipient.id,
+          reason: skippedReason,
+        });
+      } else {
+        preparedDigests.push(prepared);
+      }
     }
 
     if (isDryRun) {
-      return NextResponse.json({
-        success: true,
-        message: "Dry run completed (no emails sent)",
-        dryRun: true,
-        sandbox: isSandbox,
-        from: fromAddress,
-        count: jobs.length,
-        recipients: recipients.length,
-        sent: 0,
-        failed: 0,
-        skipped,
-        errors: [],
-      });
-    }
-
-    if (!resendApiKey) {
-      console.error("[Daily Digest] Missing RESEND_API_KEY environment variable.");
       return NextResponse.json(
         {
-          success: false,
-          error: "Email service not configured (missing RESEND_API_KEY)",
+          success: failedCount === 0,
+          dryRun: true,
+          sandbox: isSandbox,
+          from: fromAddress,
+          sent: 0,
+          failed: failedCount,
+          skipped,
+          errors,
+          adminAlertSent: false,
+          previews,
         },
-        { status: 500 },
+        { status: failedCount > 0 ? 500 : 200 },
       );
     }
 
-    const resend = new Resend(resendApiKey);
-    const batches = chunkArray(recipients, USER_BATCH_SIZE);
-
-    let sentCount = 0;
-    let failedCount = 0;
-    let aiMatchedCount = 0;
-    let keywordFallbackCount = 0;
-    let candidateCount = 0;
-    let firstEmailId: string | undefined;
-    const errors: string[] = [];
-
-    // 6. Rank and summarize the same capped job list independently for each user.
-    for (const batch of batches) {
+    if (preparedDigests.length > 0 && !resendApiKey) {
+      for (const prepared of preparedDigests) {
+        failedCount += 1;
+        errors.push({
+          userId: prepared.recipient.id,
+          message: "Email service is not configured.",
+        });
+      }
+      console.error("[Daily Digest] Email service is not configured.");
+    } else if (resendApiKey && preparedDigests.length > 0) {
+      const resendClient = new Resend(resendApiKey);
+      resend = resendClient;
       const results = await Promise.allSettled(
-        batch.map((recipient) =>
+        preparedDigests.map((prepared) =>
           processUserDigest({
-            recipient,
-            jobs,
+            prepared,
             todayString,
-            resend,
+            resend: resendClient,
             fromAddress,
             replyTo,
           }),
         ),
       );
 
-      for (const result of results) {
+      for (const [index, result] of results.entries()) {
         if (result.status === "fulfilled") {
           sentCount += 1;
-          if (!firstEmailId && result.value.emailId) {
-            firstEmailId = result.value.emailId;
+          if (!result.value.timestampSaved) {
+            failedCount += 1;
+            errors.push({
+              userId: result.value.userId,
+              message:
+                "Digest sent, but duplicate-send protection could not be updated.",
+            });
+            console.error(
+              "[Daily Digest] Sent digest timestamp could not be saved.",
+            );
           }
-          candidateCount += result.value.candidateCount;
-          if (result.value.mode === "ai") {
-            aiMatchedCount += 1;
-          } else {
-            keywordFallbackCount += 1;
-          }
-        } else {
-          failedCount += 1;
-          const errMessage =
-            result.reason instanceof Error
-              ? result.reason.message
-              : String(result.reason);
-          errors.push(errMessage);
-          console.error(
-            "[Daily Digest] Failed to process recipient:",
-            errMessage,
-          );
+          continue;
         }
+
+        const recipient = preparedDigests[index].recipient;
+        failedCount += 1;
+        errors.push({
+          userId: recipient.id,
+          message: "Digest delivery failed.",
+        });
+        console.error("[Daily Digest] Failed to deliver a user digest.");
       }
     }
 
-    console.log(
-      `[Daily Digest] Completed batch dispatch: sent=${sentCount}, failed=${failedCount}, skipped=${skipped.length}, ai=${aiMatchedCount}, keyword=${keywordFallbackCount}`,
-    );
-
-    if (sentCount === 0 && failedCount > 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "All digest email dispatches failed.",
-          sandbox: isSandbox,
-          from: fromAddress,
-          sent: sentCount,
-          failed: failedCount,
-          skipped,
-          errors,
-        },
-        { status: 500 },
-      );
+    if (failedCount > 0 && resendApiKey) {
+      resend ??= new Resend(resendApiKey);
+      adminAlertSent = await sendOpsAlert({
+        resend,
+        fromAddress,
+        alertEmail,
+        failed: failedCount,
+        errors,
+      });
     }
 
-    return NextResponse.json({
-      success: true,
-      message:
-        jobs.length > 0
-          ? "Digest email batch completed"
-          : "No new jobs found today; status email batch completed",
-      sandbox: isSandbox,
-      from: fromAddress,
-      count: jobs.length,
-      candidateCount,
-      recipients: recipients.length,
-      sent: sentCount,
-      failed: failedCount,
-      skipped,
-      errors,
-      sentCount,
-      failedCount,
-      aiMatchedCount,
-      keywordFallbackCount,
-      emailId: firstEmailId,
-    });
-  } catch (error) {
-    console.error("[Daily Digest] Internal Server Error:", error);
+    console.log(
+      `[Daily Digest] Run completed: sent=${sentCount}, failed=${failedCount}, skipped=${skipped.length}`,
+    );
+
+    return NextResponse.json(
+      {
+        success: failedCount === 0,
+        sandbox: isSandbox,
+        from: fromAddress,
+        sent: sentCount,
+        failed: failedCount,
+        skipped,
+        errors,
+        adminAlertSent,
+      },
+      { status: failedCount > 0 ? 500 : 200 },
+    );
+  } catch {
+    failedCount += 1;
+    errors.push({ message: "Digest run failed unexpectedly." });
+    console.error("[Daily Digest] Unhandled digest run error.");
+
+    if (!isDryRun && resendApiKey) {
+      try {
+        resend ??= new Resend(resendApiKey);
+        adminAlertSent = await sendOpsAlert({
+          resend,
+          fromAddress,
+          alertEmail,
+          failed: failedCount,
+          errors,
+        });
+      } catch {
+        console.error("[Daily Digest] Ops alert could not be initialized.");
+      }
+    }
+
     return NextResponse.json(
       {
         success: false,
-        error:
-          error instanceof Error
-            ? error.message
-            : "Internal server error while compiling daily digest",
+        sandbox: isSandbox,
+        from: fromAddress,
+        sent: sentCount,
+        failed: failedCount,
+        skipped,
+        errors,
+        adminAlertSent,
+        ...(isDryRun ? { dryRun: true, previews } : {}),
       },
       { status: 500 },
     );
