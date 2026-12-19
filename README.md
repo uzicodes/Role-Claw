@@ -105,8 +105,8 @@ roleclaw/
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/uzicodes/role-radar.git
-cd role-radar
+git clone https://github.com/uzicodes/roleclaw.git
+cd roleclaw
 ```
 
 ### 2. Install Dependencies
