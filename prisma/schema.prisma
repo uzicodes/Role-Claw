@@ -21,18 +21,24 @@ enum AiProvider {
 }
 
 model User {
-  id                    String      @id @default(cuid())
-  clerkUserId           String      @unique
-  email                 String      @unique
-  name                  String?
-  role                  Role        @default(USER)
-  aiProvider            AiProvider?
-  encryptedApiKey       String?     @db.Text
-  iv                    String?
-  authTag               String?
-  keyLastFour           String?     @db.VarChar(4)
-  createdAt             DateTime    @default(now())
-  updatedAt             DateTime    @updatedAt
+  id                  String      @id @default(cuid())
+  clerkUserId         String      @unique
+  email               String      @unique
+  name                String?
+  role                Role        @default(USER)
+  aiProvider          AiProvider?
+  encryptedApiKey     String?     @db.Text
+  iv                  String?
+  authTag             String?
+  keyLastFour         String?     @db.VarChar(4)
+  digestEmail         String?
+  digestEmailVerified Boolean     @default(false)
+  digestEnabled       Boolean     @default(true)
+  preferredKeywords   String[]    @default([])
+  preferredLocations  String[]    @default([])
+  lastDigestSentAt    DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 }
 
 model Job {

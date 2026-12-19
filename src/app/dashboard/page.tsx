@@ -62,7 +62,15 @@ async function ByokSettings() {
 
   const settings = await prisma.user.findUnique({
     where: { clerkUserId: user.clerkUserId },
-    select: { aiProvider: true, keyLastFour: true },
+    select: {
+      aiProvider: true,
+      keyLastFour: true,
+      digestEmail: true,
+      digestEmailVerified: true,
+      digestEnabled: true,
+      preferredKeywords: true,
+      preferredLocations: true,
+    },
   });
   if (!settings) return null;
 
@@ -70,6 +78,12 @@ async function ByokSettings() {
     <ByokSettingsCard
       currentProvider={settings.aiProvider}
       keyLastFour={settings.keyLastFour}
+      primaryEmail={user.email}
+      digestEmail={settings.digestEmail}
+      digestEmailVerified={settings.digestEmailVerified}
+      digestEnabled={settings.digestEnabled}
+      preferredKeywords={settings.preferredKeywords}
+      preferredLocations={settings.preferredLocations}
     />
   );
 }
