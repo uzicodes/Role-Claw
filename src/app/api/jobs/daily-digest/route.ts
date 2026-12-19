@@ -209,7 +209,7 @@ function buildDigestEmailHtml<T extends CandidateJob>({
       <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>RoleRadar Daily Digest</title>
+        <title>RoleClaw Daily Digest</title>
       </head>
       <body style="margin: 0; padding: 0; background-color: #0f172a; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #38bdf8;">
         <div style="max-width: 620px; margin: 0 auto; padding: 28px 16px;">
@@ -224,7 +224,7 @@ function buildDigestEmailHtml<T extends CandidateJob>({
                 ${jobs.length > 0 ? renderModeBadge(mode, provider) : ""}
               </div>
               <h1 style="margin: 0; font-size: 24px; font-weight: 800; color: #38bdf8; letter-spacing: -0.5px;">
-                RoleRadar
+                RoleClaw
               </h1>
               <p style="margin: 6px 0 0 0; font-size: 14px; color: #cbd5e1;">
                 ${todayString} &bull; <strong style="color: #38bdf8;">${jobs.length}</strong> ${jobs.length === 1 ? "role" : "roles"} captured today
@@ -239,7 +239,7 @@ function buildDigestEmailHtml<T extends CandidateJob>({
 
             <!-- Footer -->
             <div style="padding: 18px 24px; background-color: #0f172a; border-top: 1px solid #334155; text-align: center; color: #94a3b8; font-size: 11px; line-height: 1.6;">
-              <p style="margin: 0 0 4px 0; font-weight: 600; color: #38bdf8;">RoleRadar &bull; Autonomous Career Crawler</p>
+              <p style="margin: 0 0 4px 0; font-weight: 600; color: #38bdf8;">RoleClaw &bull; Autonomous Career Crawler</p>
               <p style="margin: 0; color: #94a3b8;">Dispatched automatically once daily at 9:00 PM BST</p>
             </div>
 
@@ -267,7 +267,7 @@ function buildDigestEmailText<T extends CandidateJob>({
       : "Standard Keyword Match";
 
   const lines: string[] = [
-    `Role-Radar Daily Digest - ${todayString}`,
+    `RoleClaw Daily Digest - ${todayString}`,
     `${modeLabel} | ${jobs.length} ${jobs.length === 1 ? "role" : "roles"} captured today`,
     "",
   ];
@@ -291,7 +291,7 @@ function buildDigestEmailText<T extends CandidateJob>({
 
   lines.push("---");
   lines.push(
-    "You are receiving this email because you have an account or alert configured on Role-Radar.",
+    "You are receiving this email because you have an account or alert configured on RoleClaw.",
   );
   return lines.join("\n");
 }
@@ -323,8 +323,8 @@ async function processUserDigest<T extends CandidateJob>({
   const matchedCount = matchResult.jobs.length;
   const subject =
     matchedCount > 0
-      ? `Role-Radar Daily Digest - ${todayString} (${matchedCount} New Roles)`
-      : `Role-Radar Daily Digest - ${todayString} (0 New Roles Today)`;
+      ? `RoleClaw Daily Digest - ${todayString} (${matchedCount} New Roles)`
+      : `RoleClaw Daily Digest - ${todayString} (0 New Roles Today)`;
 
   const emailHtml = buildDigestEmailHtml({
     todayString,

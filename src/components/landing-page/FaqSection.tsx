@@ -9,14 +9,14 @@ interface FaqItem {
 
 const FAQ_ITEMS: FaqItem[] = [
   {
-    question: "How does Role-Radar find and deliver jobs?",
+    question: "How does RoleClaw find and deliver jobs?",
     answer:
-      "Role-Radar runs automated daily scraping pipelines across Greenhouse, Lever, Ashby, Workable, and curated tech career boards. New listings are deduplicated, then the newest roles are sent to every signed-up user in a capped daily digest.",
+      "RoleClaw runs automated daily scraping pipelines across Greenhouse, Lever, Ashby, Workable, and curated tech career boards. New listings are deduplicated, then the newest roles are sent to every signed-up user in a capped daily digest.",
   },
   {
-    question: "Do I need an AI API key to use Role-Radar?",
+    question: "Do I need an AI API key to use RoleClaw?",
     answer:
-      "No — without an API key, Role-Radar sends a standard list of new jobs. Adding your own API key lets your chosen AI provider rank and summarize those jobs in the digest.",
+      "No — without an API key, RoleClaw sends a standard list of new jobs. Adding your own API key lets your chosen AI provider rank and summarize those jobs in the digest.",
   },
   {
     question:
@@ -27,12 +27,12 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Which AI providers are supported for BYOK?",
     answer:
-      "Role-Radar currently supports OpenRouter, Google Gemini, OpenAI, and DeepSeek. Each key is validated with a lightweight 1-token test ping when you save it in your dashboard.",
+      "RoleClaw currently supports OpenRouter, Google Gemini, OpenAI, and DeepSeek. Each key is validated with a lightweight 1-token test ping when you save it in your dashboard.",
   },
   {
     question: "What happens if my API key runs out of credits or fails?",
     answer:
-      "If your provider returns an invalid-key, rate-limit, or exhausted-credit error, Role-Radar catches it cleanly and falls back to sending the standard list of new jobs.",
+      "If your provider returns an invalid-key, rate-limit, or exhausted-credit error, RoleClaw catches it cleanly and falls back to sending the standard list of new jobs.",
   },
   {
     question: "When are daily job digests sent?",
@@ -40,7 +40,7 @@ const FAQ_ITEMS: FaqItem[] = [
       "Automated pipelines scan career boards throughout the day and dispatch one consolidated digest email of new jobs straight to your inbox via Resend.",
   },
   {
-    question: "Is Role-Radar free to use?",
+    question: "Is RoleClaw free to use?",
     answer:
       "Yes — you can receive the standard job digest at no AI-provider cost, or connect your own free-tier or pay-as-you-go API key from providers like Google Gemini or OpenRouter for AI ranking and summaries.",
   },

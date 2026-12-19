@@ -1,7 +1,7 @@
 <<<<<<< HEAD
 <div align="center">
 
-# Role-Radar
+# RoleClaw
 
 **Automated job discovery, deduplication, and daily email digest platform.**
 
@@ -12,7 +12,7 @@
 [![Resend](https://img.shields.io/badge/Email-Resend-000000?style=flat-square)](https://resend.com/)
 [![GitHub Actions](https://img.shields.io/badge/Cron-GitHub_Actions-2088FF?style=flat-square&logo=github-actions&logoColor=white)](https://github.com/features/actions)
 
-[Live Demo](#) · [Report Bug](https://github.com/uzicodes/role-radar/issues) · [Request Feature](https://github.com/uzicodes/role-radar/issues)
+[Live Demo](#) · [Report Bug](https://github.com/uzicodes/roleclaw/issues) · [Request Feature](https://github.com/uzicodes/roleclaw/issues)
 
 </div>
 
@@ -20,7 +20,7 @@
 
 ## Overview
 
-**Role-Radar** eliminates the daily grind of manually checking multiple job boards. Automated background pipelines scrape and deduplicate new postings, then deliver a capped daily digest to every signed-up user.
+**RoleClaw** eliminates the daily grind of manually checking multiple job boards. Automated background pipelines scrape and deduplicate new postings, then deliver a capped daily digest to every signed-up user.
 
 ### Key Capabilities
 - **Automated Scraping Pipeline:** Scheduled GitHub Actions cron workflows trigger secure ingestion endpoints to fetch fresh postings across configured job sources.
@@ -64,7 +64,7 @@ flowchart LR
 ## Project Structure
 
 ```text
-role-radar/
+roleclaw/
 ├── .github/
 │   └── workflows/
 │       └── daily-radar.yml        # Scheduled cron workflow for scraping & digests
@@ -133,7 +133,7 @@ NEXT_PUBLIC_CLERK_SIGN_UP_FORCE_REDIRECT_URL="/dashboard"
 
 # Email Delivery (Resend)
 RESEND_API_KEY="re_..."
-RESEND_FROM_EMAIL="RoleRadar <digest@yourdomain.com>"
+RESEND_FROM_EMAIL="RoleClaw <digest@yourdomain.com>"
 # Optional legacy fallback; RESEND_FROM_EMAIL takes precedence.
 EMAIL_FROM=""
 
@@ -170,7 +170,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Automated Cron Pipeline
 
-Role-Radar uses **GitHub Actions** to run scheduled scraping and email digest jobs without requiring paid serverless cron tiers.
+RoleClaw uses **GitHub Actions** to run scheduled scraping and email digest jobs without requiring paid serverless cron tiers.
 
 1. Add `APP_URL` (your deployed Vercel URL) and `CRON_SECRET` to your GitHub repository under **Settings → Secrets and variables → Actions**.
 2. The workflow in `.github/workflows/daily-radar.yml` triggers daily on schedule (or manually via `workflow_dispatch`) and calls your protected API routes:

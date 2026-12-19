@@ -4,7 +4,7 @@ export default function PageLoaderArtwork() {
   return (
     <Image
       src="/logo.webp"
-      alt="RoleRadar"
+      alt="RoleClaw"
       width={208}
       height={208}
       priority

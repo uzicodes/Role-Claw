@@ -23,7 +23,7 @@ export default function DashboardNavbar() {
         className="relative mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center justify-between gap-y-2 rounded-2xl border border-[#00574f]/70 bg-[#00332e]/90 px-4 py-2 shadow-lg shadow-black/10 backdrop-blur-md sm:rounded-full sm:px-7 md:h-16 md:flex-nowrap md:py-0"
       >
           <Link
-            aria-label="RoleRadar home"
+            aria-label="RoleClaw home"
             className="flex shrink-0 items-center gap-3 text-xl font-extrabold tracking-tight text-[#A4F002]"
             href="/"
           >
@@ -35,7 +35,7 @@ export default function DashboardNavbar() {
               height={40}
               className="h-10 w-10 object-contain"
             />
-            <span className="font-brand">RoleRadar</span>
+            <span className="font-brand">RoleClaw</span>
           </Link>
 
           <div className="order-3 flex w-full items-center justify-center gap-5 overflow-x-auto pb-1 md:absolute md:left-1/2 md:order-none md:w-auto md:-translate-x-1/2 md:pb-0">

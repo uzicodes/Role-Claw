@@ -3,8 +3,8 @@ import BugReportForm from "@/components/landing-page/BugReportForm";
 import Navbar from "@/components/landing-page/hero/navbar";
 
 export const metadata: Metadata = {
-  title: "Report a Bug — RoleRadar",
-  description: "Report an issue with RoleRadar.",
+  title: "Report a Bug — RoleClaw",
+  description: "Report an issue with RoleClaw.",
 };
 
 export default function BugReportPage() {
@@ -15,7 +15,7 @@ export default function BugReportPage() {
         <BugReportForm />
       </main>
       <footer className="border-t border-[#00403A]/10 py-8 text-center text-xs text-[#00403A]/60">
-        <span className="font-brand">RoleRadar</span> &bull; Automated Career
+        <span className="font-brand">RoleClaw</span> &bull; Automated Career
         Intelligence
       </footer>
     </div>

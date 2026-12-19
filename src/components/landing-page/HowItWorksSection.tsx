@@ -218,7 +218,7 @@ export default function HowItWorksSection({
                 : "border-[#55DD4A]/20 bg-[#55DD4A]/[0.07] text-[#9AF293]"
             }`}
           >
-            How RoleRadar works
+            How RoleClaw works
           </span>
           <h2
             id="how-it-works-heading"
@@ -398,7 +398,7 @@ export default function HowItWorksSection({
               <div className="mt-4 overflow-hidden rounded-xl border border-[#00403A]/10 bg-white text-[#173B35] shadow-sm">
                 <div className="flex items-center justify-between border-b border-[#173B35]/10 px-3 py-2.5">
                   <span className="font-brand text-xs font-semibold">
-                    RoleRadar Daily Digest
+                    RoleClaw Daily Digest
                   </span>
                   <span className="font-mono text-[9px] text-[#173B35]/50">
                     7:00 AM

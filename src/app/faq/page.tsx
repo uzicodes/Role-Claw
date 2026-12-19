@@ -3,9 +3,9 @@ import FaqSection from "@/components/landing-page/FaqSection";
 import Navbar from "@/components/landing-page/hero/navbar";
 
 export const metadata: Metadata = {
-  title: "FAQ — RoleRadar",
+  title: "FAQ — RoleClaw",
   description:
-    "Frequently asked questions about RoleRadar's automated job scraping, BYOK AI matching, and daily email digests.",
+    "Frequently asked questions about RoleClaw's automated job scraping, BYOK AI matching, and daily email digests.",
 };
 
 export default function FaqPage() {
@@ -16,7 +16,7 @@ export default function FaqPage() {
         <FaqSection />
       </main>
       <footer className="border-t border-[#00403A]/10 py-8 text-center text-xs text-[#00403A]/60">
-        <span className="font-brand">RoleRadar</span> &bull; Automated Career
+        <span className="font-brand">RoleClaw</span> &bull; Automated Career
         Intelligence
       </footer>
     </div>

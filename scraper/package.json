@@ -1,7 +1,7 @@
 {
-  "name": "roleradar-scraper",
+  "name": "roleclaw-scraper",
   "version": "1.0.0",
-  "description": "Stealth job scraping script for RoleRadar",
+  "description": "Stealth job scraping script for RoleClaw",
   "main": "index.ts",
   "type": "module",
   "scripts": {

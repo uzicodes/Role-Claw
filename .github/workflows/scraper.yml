@@ -1,4 +1,4 @@
-name: RoleRadar Auto-Scraper
+name: RoleClaw Auto-Scraper
 
 on:
   schedule:

@@ -820,7 +820,7 @@ async function runScraper(): Promise<void> {
   const runStartedAt = Date.now();
 
   console.log('='.repeat(60));
-  console.log('🚀 RoleRadar Job Scraper starting up...');
+  console.log('🚀 RoleClaw Job Scraper starting up...');
   console.log(
     `📋 Total Job Boards Queued: ${TARGET_URLS.length}`,
   );
@@ -1351,7 +1351,7 @@ async function runScraper(): Promise<void> {
 
     console.log('\n' + '='.repeat(60));
 
-    console.log('✨ RoleRadar Scraper Run Summary:');
+    console.log('✨ RoleClaw Scraper Run Summary:');
 
     console.log(
       `   - Total boards:       ${TARGET_URLS.length}`,

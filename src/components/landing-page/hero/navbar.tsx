@@ -38,7 +38,7 @@ export default function Navbar() {
         className="relative mx-auto flex min-h-[76px] w-full max-w-[1440px] items-center justify-between px-4 py-2 sm:px-6 md:h-[76px] md:py-0"
       >
         <Link
-          aria-label="RoleRadar home"
+          aria-label="RoleClaw home"
           className="flex shrink-0 items-center gap-2 text-lg font-bold tracking-tight text-[#F3EDE4] sm:text-[22px]"
           href="/"
         >

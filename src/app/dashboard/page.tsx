@@ -98,7 +98,7 @@ export default function DashboardPage() {
           className="h-5 w-5 object-contain"
         />
         <span>
-          <span className="font-brand">RoleRadar</span> - Automated Career
+          <span className="font-brand">RoleClaw</span> - Automated Career
           Intelligence
         </span>
       </footer>

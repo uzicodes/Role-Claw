@@ -16,7 +16,7 @@ const caveat = Caveat({
 });
 
 export const metadata: Metadata = {
-  title: "RoleRadar — Design from what already works",
+  title: "RoleClaw — Design from what already works",
   description:
     "Find how the best apps solve your next screen, then design your version on a live canvas.",
   icons: {

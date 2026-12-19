@@ -5,7 +5,7 @@ const globalForResend = globalThis as unknown as {
 };
 
 const SANDBOX_SENDER_EMAIL = "onboarding@resend.dev";
-const DEFAULT_FROM_NAME = "Role-Radar";
+const DEFAULT_FROM_NAME = "RoleClaw";
 
 export const resend =
   globalForResend.resend ??

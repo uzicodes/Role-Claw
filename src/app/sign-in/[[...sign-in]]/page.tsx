@@ -15,7 +15,7 @@ export default function SignInPage() {
     <main className="clerk-auth-page flex min-h-screen items-center justify-center px-4 py-12">
       <div className="flex w-full flex-col items-center gap-4">
         <h1 className="text-center text-2xl font-semibold text-[#54DD4A]">
-          Sign in to <span className="font-brand">RoleRadar</span>
+          Sign in to <span className="font-brand">RoleClaw</span>
         </h1>
         <Suspense fallback={null}>
           <SignIn

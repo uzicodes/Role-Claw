@@ -110,9 +110,9 @@ export default function BugReportForm() {
       try {
         const formData = new FormData();
         formData.set("access_key", web3FormsAccessKey);
-        formData.set("name", "RoleRadar bug reporter");
-        formData.set("from_name", "RoleRadar Bug Report");
-        formData.set("subject", `[Role-Radar Bug] ${category}: ${trimmedTitle}`);
+        formData.set("name", "RoleClaw bug reporter");
+        formData.set("from_name", "RoleClaw Bug Report");
+        formData.set("subject", `[RoleClaw Bug] ${category}: ${trimmedTitle}`);
         formData.set(
           "message",
           [
@@ -362,7 +362,7 @@ export default function BugReportForm() {
           Report received
         </h2>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#00403A]/70">
-          Thanks for helping improve RoleRadar.
+          Thanks for helping improve RoleClaw.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <button
@@ -376,7 +376,7 @@ export default function BugReportForm() {
             href="/"
             className="inline-flex h-10 items-center justify-center rounded-lg bg-[#00403A] px-4 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A]"
           >
-            Back to RoleRadar
+            Back to RoleClaw
           </Link>
         </div>
       </dialog>
