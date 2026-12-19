@@ -171,7 +171,7 @@ export default function ByokSettingsCard({
       setDigestEmailVerified(false);
       setDeliveryFeedback({
         type: "success",
-        message: "Digest delivery now uses your primary email.",
+        message: "Using primary email.",
       });
     });
   }
@@ -183,7 +183,7 @@ export default function ByokSettingsCard({
 
   return (
     <section className="rounded-2xl border border-[#00574f]/80 bg-[#00332e]/70 p-6 text-[#A4F002] shadow-lg shadow-black/20 backdrop-blur-md">
-      <div className="mb-5">
+      <div className="mb-5 text-center">
         <h2 className="text-lg font-bold">AI provider settings</h2>
         <p className="mt-1 text-sm text-[#A4F002]/70">
           Add your own provider key. It is encrypted before it is stored.
@@ -284,11 +284,10 @@ export default function ByokSettingsCard({
       )}
 
       <section className="mt-8 border-t border-[#00574f] pt-6">
-        <div className="mb-5">
+        <div className="mb-5 text-center">
           <h3 className="text-base font-bold">Daily Digest Delivery</h3>
           <p className="mt-1 text-sm text-[#A4F002]/70">
-            Choose where your daily job digest is sent and what roles you
-            prefer.
+            Set your inbox and role preferences.
           </p>
         </div>
 
@@ -312,7 +311,7 @@ export default function ByokSettingsCard({
               className="block text-xs font-semibold uppercase tracking-wide text-[#A4F002]/80"
               htmlFor="digest-email"
             >
-              Custom digest email (optional)
+              Custom email (optional)
             </label>
             <input
               id="digest-email"
@@ -337,7 +336,7 @@ export default function ByokSettingsCard({
                   ? "Verified"
                   : digestEmail.trim()
                     ? "Pending Verification"
-                    : "No custom email"}
+                    : "Using primary"}
               </span>
               <button
                 type="button"
@@ -345,47 +344,41 @@ export default function ByokSettingsCard({
                 disabled={isDeliveryPending}
                 className="text-xs font-semibold text-[#A4F002]/80 underline decoration-[#A4F002]/40 underline-offset-2 transition-colors hover:text-[#A4F002] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                Reset to primary email
+                Use primary email
               </button>
             </div>
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-xl border border-[#00574f] bg-[#002824] p-3">
             <div className="min-w-0">
-              <p className="text-sm font-semibold">Daily digests</p>
-              <p className="text-xs text-[#A4F002]/65">
-                {digestEnabled
-                  ? "Your daily digest is active."
-                  : "Your daily digest is paused."}
-              </p>
+              <p className="text-sm font-semibold">Daily digest</p>
             </div>
             <label className="inline-flex shrink-0 cursor-pointer items-center gap-2">
-              <span className="sr-only">
-                {digestEnabled ? "Pause daily digests" : "Resume daily digests"}
-              </span>
+              <input
+                type="checkbox"
+                checked={digestEnabled}
+                onChange={(event) => setDigestEnabled(event.target.checked)}
+                disabled={isDeliveryPending}
+                aria-label={
+                  digestEnabled ? "Pause daily digest" : "Resume daily digest"
+                }
+                className="peer sr-only"
+              />
               <span
-                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#A4F002] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[#002824] ${
                   digestEnabled ? "bg-[#A4F002]" : "bg-[#00574f]"
                 }`}
               >
-                <input
-                  type="checkbox"
-                  checked={digestEnabled}
-                  onChange={(event) => setDigestEnabled(event.target.checked)}
-                  disabled={isDeliveryPending}
-                  aria-label={
-                    digestEnabled ? "Pause daily digests" : "Resume daily digests"
-                  }
-                  className="peer absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-                />
                 <span
-                  className={`pointer-events-none absolute left-1 h-4 w-4 rounded-full bg-[#A4F002] transition-transform ${
-                    digestEnabled ? "translate-x-5 bg-[#00403A]" : ""
+                  className={`pointer-events-none absolute left-1 top-1 h-4 w-4 rounded-full shadow-sm transition-transform ${
+                    digestEnabled
+                      ? "translate-x-5 bg-[#00403A]"
+                      : "bg-[#A4F002]"
                   }`}
                 />
               </span>
               <span className="text-xs font-semibold">
-                {digestEnabled ? "On" : "Paused"}
+                {digestEnabled ? "On" : "Off"}
               </span>
             </label>
           </div>
@@ -407,9 +400,6 @@ export default function ByokSettingsCard({
                 placeholder="frontend, react, backend"
                 className="w-full min-w-0 rounded-lg border border-[#00574f] bg-[#002824] px-3 py-2.5 text-sm text-[#A4F002] outline-none placeholder:text-[#A4F002]/35 focus:border-[#A4F002]/70 disabled:opacity-60"
               />
-              <p className="text-xs text-[#A4F002]/55">
-                Separate entries with commas.
-              </p>
             </div>
             <div className="min-w-0 space-y-1.5">
               <label
@@ -427,9 +417,6 @@ export default function ByokSettingsCard({
                 placeholder="dhaka, remote"
                 className="w-full min-w-0 rounded-lg border border-[#00574f] bg-[#002824] px-3 py-2.5 text-sm text-[#A4F002] outline-none placeholder:text-[#A4F002]/35 focus:border-[#A4F002]/70 disabled:opacity-60"
               />
-              <p className="text-xs text-[#A4F002]/55">
-                Separate entries with commas.
-              </p>
             </div>
           </div>
 
@@ -438,7 +425,7 @@ export default function ByokSettingsCard({
             disabled={isDeliveryPending}
             className="inline-flex w-full items-center justify-center rounded-lg bg-[#A4F002] px-4 py-2.5 text-sm font-bold text-[#00403A] transition-colors hover:bg-[#b7ff1f] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
-            {isDeliveryPending ? "Saving..." : "Save delivery settings"}
+            {isDeliveryPending ? "Saving..." : "Save settings"}
           </button>
         </form>
 
