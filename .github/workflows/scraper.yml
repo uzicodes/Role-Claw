@@ -35,7 +35,7 @@ jobs:
 
       - name: Wake Up Neon Database & Vercel
         run: |
-          curl -s -o /dev/null --retry 3 --retry-delay 3 https://roleradar-dev.vercel.app/api/jobs/daily-digest || true
+          curl -s -o /dev/null --retry 3 --retry-delay 3 https://roleclaw.vercel.app/api/jobs/daily-digest || true
           sleep 3
 
       - name: Run Extraction Engine
@@ -52,5 +52,5 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
-          curl -i -f -X GET https://roleradar-dev.vercel.app/api/jobs/daily-digest \
+          curl -i -f -X GET https://roleclaw.vercel.app/api/jobs/daily-digest \
             -H "Authorization: Bearer $CRON_SECRET"
