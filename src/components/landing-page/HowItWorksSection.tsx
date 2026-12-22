@@ -203,12 +203,6 @@ export default function HowItWorksSection({
           : "border-white/[0.08] bg-[#00403A] py-20 text-[#F3EDE4] sm:py-28"
       }`}
     >
-      {!light && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_50%_0%,rgba(85,221,74,0.10),transparent_58%)]"
-        />
-      )}
       <div className="mx-auto max-w-3xl">
         <header className="mx-auto mb-10 max-w-2xl text-center sm:mb-12">
           <span
