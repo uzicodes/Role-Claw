@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F3EDE4] text-[#00403A]">
+    <div className="flex min-h-screen flex-col bg-[#00403A] text-[#F3EDE4]">
       <Navbar />
       <main className="flex-1 pt-[76px]">
         <h1 className="sr-only">How It Works</h1>
-        <HowItWorksSection theme="light" />
+        <HowItWorksSection />
       </main>
-      <footer className="border-t border-[#00403A]/10 py-8 text-center text-xs text-[#00403A]/60">
+      <footer className="border-t border-white/10 py-8 text-center text-xs text-white/60">
         <span className="font-brand">RoleClaw</span> &bull; Automated Career
         Intelligence
       </footer>

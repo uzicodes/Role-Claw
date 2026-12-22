@@ -23,7 +23,7 @@ const CATEGORIES = [
 type BugCategory = (typeof CATEGORIES)[number];
 
 const fieldClass =
-  "w-full rounded-xl border border-[#00403A]/15 bg-white/70 px-4 py-3 text-sm text-[#00403A] outline-none transition-colors placeholder:text-[#00403A]/40 focus:border-[#00403A]/60 focus:ring-2 focus:ring-[#00403A]/10 disabled:opacity-60";
+  "w-full rounded-xl border border-white/10 bg-[#032F2A]/70 px-4 py-3 text-sm text-[#F3EDE4] outline-none transition-colors placeholder:text-white/40 focus:border-[#55DD4A]/60 focus:ring-2 focus:ring-[#55DD4A]/15 disabled:opacity-60";
 
 export default function BugReportForm() {
   const { user } = useUser();
@@ -189,11 +189,11 @@ export default function BugReportForm() {
   return (
     <section
       aria-labelledby={`${baseId}-heading`}
-      className="bg-[#F3EDE4] px-6 py-16 text-[#00403A] sm:py-24"
+      className="bg-[#00403A] px-6 py-16 text-[#F3EDE4] sm:py-24"
     >
       <div className="mx-auto max-w-4xl">
         <header className="mb-10 text-center sm:mb-12">
-          <span className="inline-flex items-center rounded-full border border-[#00403A]/20 bg-[#00403A]/5 px-3 py-1 text-xs font-semibold uppercase tracking-widest">
+          <span className="inline-flex items-center rounded-full border border-[#55DD4A]/20 bg-[#55DD4A]/[0.07] px-3 py-1 text-xs font-semibold uppercase tracking-widest text-[#9AF293]">
             Feedback
           </span>
           <h1
@@ -202,12 +202,12 @@ export default function BugReportForm() {
           >
             REPORT YOUR BUG
           </h1>
-          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[#00403A]/70 sm:text-base">
+          <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/60 sm:text-base">
             Tell us what went wrong so we can fix it.
           </p>
         </header>
 
-        <div className="mx-auto max-w-2xl rounded-2xl border border-[#00403A]/15 bg-white/50 p-5 shadow-sm shadow-[#00403A]/5 sm:p-8">
+        <div className="mx-auto max-w-2xl rounded-2xl border border-white/10 bg-[#073B34]/80 p-5 shadow-[0_20px_60px_rgba(0,0,0,0.18)] sm:p-8">
           <form className="space-y-5" onSubmit={handleSubmit}>
             <div
               aria-hidden="true"
@@ -228,7 +228,7 @@ export default function BugReportForm() {
             {errorMessage && (
               <div
                 role="alert"
-                className="rounded-xl border border-red-800/20 bg-red-100 px-4 py-3 text-sm text-red-900"
+                className="rounded-xl border border-red-300/20 bg-red-950/40 px-4 py-3 text-sm text-red-200"
               >
                 {errorMessage}
               </div>
@@ -272,7 +272,11 @@ export default function BugReportForm() {
                 className={fieldClass}
               >
                 {CATEGORIES.map((item) => (
-                  <option key={item} value={item}>
+                  <option
+                    key={item}
+                    value={item}
+                    className="bg-[#032F2A] text-[#F3EDE4]"
+                  >
                     {item}
                   </option>
                 ))}
@@ -306,7 +310,7 @@ export default function BugReportForm() {
                 className="block text-xs font-semibold uppercase tracking-wide"
               >
                 Email{" "}
-                <span className="font-normal normal-case text-[#00403A]/55">
+                <span className="font-normal normal-case text-white/55">
                   (optional)
                 </span>
               </label>
@@ -325,7 +329,7 @@ export default function BugReportForm() {
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#00403A] px-5 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A] disabled:cursor-not-allowed disabled:opacity-60"
+                className="floo-primary-button inline-flex h-11 items-center justify-center gap-2 rounded-lg px-5 text-sm font-semibold text-[#122315] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isPending ? "Sending…" : "Submit report"}
               </button>
@@ -337,9 +341,9 @@ export default function BugReportForm() {
         ref={successDialogRef}
         aria-labelledby={`${baseId}-success-heading`}
         onClose={() => setIsSubmitted(false)}
-        className="fixed m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-[#00403A]/15 bg-[#F3EDE4] p-6 text-center text-[#00403A] shadow-2xl backdrop:bg-black/60"
+        className="fixed m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-white/10 bg-[#073B34] p-6 text-center text-[#F3EDE4] shadow-2xl backdrop:bg-black/60"
       >
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#55DD4A]/40 bg-[#55DD4A]/15 text-[#287D28]">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-[#55DD4A]/40 bg-[#55DD4A]/15 text-[#9AF293]">
           <svg
             aria-hidden="true"
             className="h-6 w-6"
@@ -361,20 +365,20 @@ export default function BugReportForm() {
         >
           Report received
         </h2>
-        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-[#00403A]/70">
+        <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-white/60">
           Thanks for helping improve RoleClaw.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <button
             type="button"
             onClick={() => successDialogRef.current?.close()}
-            className="inline-flex h-10 items-center justify-center rounded-lg border border-[#00403A]/20 px-4 text-sm font-semibold text-[#00403A] transition-colors hover:bg-[#00403A]/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A]"
+            className="inline-flex h-10 items-center justify-center rounded-lg border border-white/15 px-4 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
           >
             Close
           </button>
           <Link
             href="/"
-            className="inline-flex h-10 items-center justify-center rounded-lg bg-[#00403A] px-4 text-sm font-semibold text-[#F3EDE4] transition-colors hover:bg-[#00574F] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00403A]"
+            className="floo-primary-button inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-semibold text-[#122315] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
           >
             Back to RoleClaw
           </Link>
