@@ -5,7 +5,7 @@ export default function PageLoaderScreen() {
     <div
       role="status"
       aria-label="Loading"
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-950"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#00403A]"
     >
       <PageLoaderArtwork />
     </div>

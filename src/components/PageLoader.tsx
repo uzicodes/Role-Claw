@@ -52,7 +52,7 @@ export default function PageLoader() {
     <div
       role="status"
       aria-label="Loading"
-      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-neutral-950 ${
+      className={`fixed inset-0 z-[9999] flex items-center justify-center bg-[#00403A] ${
         isFadingOut
           ? "pointer-events-none opacity-0 transition-opacity duration-300"
           : "opacity-100"
