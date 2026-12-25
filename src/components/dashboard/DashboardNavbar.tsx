@@ -38,7 +38,7 @@ export default function DashboardNavbar() {
     <header className="sticky top-4 z-30 w-full px-4">
       <nav
         aria-label="Main navigation"
-        className="relative mx-auto flex min-h-16 w-full max-w-5xl items-center justify-between rounded-2xl border border-[#00574f]/70 bg-[#00332e]/90 px-4 py-2 shadow-lg shadow-black/10 backdrop-blur-md sm:rounded-full sm:px-7 md:h-16 md:py-0"
+        className="relative mx-auto flex min-h-16 w-full max-w-5xl flex-wrap items-center justify-between rounded-2xl border border-[#00574f]/70 bg-[#00332e]/90 px-4 py-2 shadow-lg shadow-black/10 backdrop-blur-md sm:rounded-full sm:px-7 md:h-16 md:flex-nowrap md:py-0"
       >
         <Link
           aria-label="RoleClaw home"
@@ -57,6 +57,13 @@ export default function DashboardNavbar() {
         </Link>
 
         <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-8 md:flex">
+          <Link
+            className={`${navigationClassName} whitespace-nowrap`}
+            href="/how-it-works"
+            style={navigationTextStyle}
+          >
+            HOW IT WORKS
+          </Link>
           <Link
             className={navigationClassName}
             href="/faq"
@@ -90,16 +97,18 @@ export default function DashboardNavbar() {
           </button>
         </div>
 
+        <div className="flex w-full justify-center md:hidden">
+          <Link
+            className="flex min-h-11 items-center px-3 text-sm font-medium tracking-[0.25px] text-[#e3ded9] transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
+            href="/how-it-works"
+          >
+            HOW IT WORKS
+          </Link>
+        </div>
+
         {isMobileMenuOpen && (
           <div className="absolute inset-x-0 top-full mt-2 rounded-2xl border border-[#00574f]/70 bg-[#00332e] p-2 shadow-xl md:hidden">
             <div className="flex flex-col">
-              <Link
-                className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium tracking-[0.25px] text-[#e3ded9] transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
-                href="/how-it-works"
-                onClick={() => setIsMobileMenuOpen(false)}
-              >
-                HOW IT WORKS
-              </Link>
               <Link
                 className="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium tracking-[0.25px] text-[#e3ded9] transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#55DD4A]"
                 href="/faq"
