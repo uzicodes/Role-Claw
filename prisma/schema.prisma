@@ -34,30 +34,59 @@ model User {
   digestEmail         String?
   digestEmailVerified Boolean     @default(false)
   digestEnabled       Boolean     @default(true)
-  preferredKeywords   String[]    @default([])
-  preferredLocations  String[]    @default([])
+  preferredKeywords   String[]        @default([])
+  preferredLocations  String[]        @default([])
   lastDigestSentAt    DateTime?
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  shortlists          JobShortlist[]
+  digestSnapshot      DigestSnapshot?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
 }
 
 model Job {
-  id                 String   @id @default(cuid())
+  id                 String         @id @default(cuid())
   title              String
-  description        String?  @db.Text
+  description        String?        @db.Text
   company            String
   location           String?
   salary             String?
   experienceRequired String?
-  link               String   @unique
+  link               String         @unique
   matchScore         Int?
-  isRead             Boolean  @default(false)
-  scrapedDate        String   @default("Nov 8 2026")
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  isRead             Boolean        @default(false)
+  scrapedDate        String         @default("Nov 8 2026")
+  shortlists         JobShortlist[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
   // The new composite index for the dashboard
   @@index([scrapedDate, createdAt])
+}
+
+model JobShortlist {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  Job  @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId, createdAt])
+}
+
+model DigestSnapshot {
+  id          String      @id @default(cuid())
+  userId      String      @unique
+  mode        String      @default("standard")
+  provider    AiProvider?
+  windowStart DateTime
+  jobsJson    Json
+  generatedAt DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ScrapeRun {

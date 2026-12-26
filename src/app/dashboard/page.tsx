@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import JobsInbox from "@/components/JobsInbox";
 import ByokSettingsCard from "@/components/dashboard/ByokSettingsCard";
 import DashboardNavbar from "@/components/dashboard/DashboardNavbar";
+import DigestFeedPanel from "@/components/dashboard/DigestFeedPanel";
+import { getOrBuildCachedDigest } from "@/lib/digest-builder";
 import { prisma } from "@/lib/prisma";
 import { syncCurrentUser } from "@/lib/currentUser";
 
@@ -88,6 +90,54 @@ async function ByokSettings() {
   );
 }
 
+async function DigestFeed() {
+  const user = await syncCurrentUser();
+  if (!user) return null;
+
+  const profile = await prisma.user.findUnique({
+    where: { clerkUserId: user.clerkUserId },
+    select: {
+      id: true,
+      aiProvider: true,
+      encryptedApiKey: true,
+      iv: true,
+      authTag: true,
+      lastDigestSentAt: true,
+      preferredKeywords: true,
+      preferredLocations: true,
+    },
+  });
+  if (!profile) return null;
+
+  const [digest, shortlistRows] = await Promise.all([
+    getOrBuildCachedDigest(profile),
+    prisma.jobShortlist.findMany({
+      where: { userId: profile.id },
+      orderBy: { createdAt: "desc" },
+      include: {
+        job: {
+          select: {
+            id: true,
+            title: true,
+            company: true,
+            location: true,
+            salary: true,
+            experienceRequired: true,
+            link: true,
+          },
+        },
+      },
+    }),
+  ]);
+
+  return (
+    <DigestFeedPanel
+      initialDigest={digest}
+      initialShortlistedJobs={shortlistRows.map((row) => row.job)}
+    />
+  );
+}
+
 export default function DashboardPage() {
   return (
     <div className="min-h-screen bg-[#00403A] text-[#A4F002] flex flex-col font-sans selection:bg-[#A4F002]/30 selection:text-[#A4F002]">
@@ -96,6 +146,9 @@ export default function DashboardPage() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
         <Suspense fallback={null}>
           <ByokSettings />
+        </Suspense>
+        <Suspense fallback={null}>
+          <DigestFeed />
         </Suspense>
         <Suspense fallback={<JobsSkeleton />}>
           <JobsContent />
